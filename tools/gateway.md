@@ -1,0 +1,14 @@
+---
+name: personal-wiki-skills
+description: Use when the user names a Skill from Home Repo, Matt Pocock, Superpowers, or p-stack, or when they need deep-module design terminology, systematic debugging, or evidence before a completion claim.
+---
+
+{{MANAGED}}
+
+# Personal Wiki Skills
+
+- **Named source**. Run `python "{{RESOLVER}}" resolve <source>/<name>`. Use `mattpocock`, `superpowers` or `pstack` as the source. For example, Matt Pocock TDD is `mattpocock/tdd` and p-stack TDD is `pstack/tdd`.
+- **Automatic choice**. Run `python "{{RESOLVER}}" list --mode auto` and select one applicable workflow. Prefer Matt Pocock for deep-module design, pick one of the two troubleshooting workflows for diagnosis, and use Superpowers verification for a completion check.
+- **Unclear name**. Run `python "{{RESOLVER}}" list` to find the exact ID. If several entries fit an explicit request equally, ask which source the user wants.
+- **Load**. Read the resolved absolute `path`. Follow relative references from that directory. Resolve any explicitly named same-source Skill with the same command. Respect the current task's permissions and the harness's supported tools.
+- **Whole-workflow and external dependencies**. Load `workflow` entries only when the user explicitly requests that workflow. For `requires-runtime` entries, check the bundle's runtime before execution. If a workflow needs a capability missing from this harness, report that step and continue any independent work.
