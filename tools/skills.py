@@ -18,6 +18,8 @@ PROFILE_ROOTS = {
 }
 ENTRY_POINTS = {"using-superpowers", "poteto-mode"}
 REQUIREMENTS = {
+    "garden-skills/figure-studio": "Node.js 18+ for scripts/fig.mjs.",
+    "impeccable/impeccable": "Run scripts/impeccable.cmd on Windows from the resolved skill directory with the target project as cwd. First use may download the pinned engine.",
     "mattpocock/grill-me": "Needs mattpocock/grilling.",
     "pstack/bro": "See the separate backnotprop/bro project linked by upstream.",
     "pstack/teach": "Needs pstack/how and pstack/why.",
@@ -25,6 +27,8 @@ REQUIREMENTS = {
     "superpowers/using-superpowers": "Plugin Skill tools vary by harness; use the local resolver for same-source Skills.",
 }
 AUTO = {
+    "garden-skills/web-design-engineer",
+    "impeccable/impeccable",
     "mattpocock/codebase-design",
     "mattpocock/diagnosing-bugs",
     "superpowers/systematic-debugging",

@@ -16,5 +16,23 @@
     "commit": "4b327b30c6506be11d75cecd7a8dcad12f6e7185",
     "license": "MIT",
     "skills": 62
+  },
+  "garden-skills": {
+    "url": "https://github.com/ConardLi/garden-skills",
+    "commit": "bd5d426380cf7cded41104f271a819be55c6068b",
+    "license": "MIT",
+    "skills": 2
+  },
+  "impeccable": {
+    "url": "https://github.com/pbakaus/impeccable",
+    "commit": "11c04008e739c8004761b43d9aa6a3e73937d305",
+    "license": "Apache-2.0",
+    "skills": 1
+  },
+  "visual-explainer": {
+    "url": "https://github.com/nicobailon/visual-explainer",
+    "commit": "916b21212eac7ed002d00ef5dd12695099775521",
+    "license": "MIT",
+    "skills": 1
   }
 }

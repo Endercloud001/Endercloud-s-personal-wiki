@@ -1,1 +1,8 @@
 __pycache__/
+/tools/repomix/node_modules/
+/tools/pocketflow/.venv/
+/tools/pocketflow/.env
+/tools/pocketflow/.runtime/
+/tools/output/
+/repomix-output.*
+/.orca/workspaces/
