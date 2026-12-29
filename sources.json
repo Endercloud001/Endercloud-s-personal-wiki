@@ -34,5 +34,8 @@
     "commit": "916b21212eac7ed002d00ef5dd12695099775521",
     "license": "MIT",
     "skills": 1
+  },
+  "local": {
+    "path": "skills"
   }
 }

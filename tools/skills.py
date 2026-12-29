@@ -48,26 +48,39 @@ def metadata(path):
     )
 
 
-def catalog():
+def catalog(source_filter=None):
     sources = json.loads(SOURCE_LOCK.read_text(encoding="utf-8"))
+    local_names = {}
     for source, info in sources.items():
-        for skill_path in sorted((ROOT / "upstream" / source).rglob("SKILL.md")):
+        if source_filter and source != source_filter:
+            continue
+        local = source == "local"
+        base = ROOT / info["path"] if local else ROOT / "upstream" / source
+        paths = base.glob("*/SKILL.md") if local else base.rglob("SKILL.md")
+        for skill_path in sorted(paths):
+            if not skill_path.is_file():
+                continue
             name, explicit_only = metadata(skill_path)
-            relative = skill_path.relative_to(ROOT / "upstream" / source)
+            relative = skill_path.relative_to(base)
+            if local:
+                name = name.lower()
+                if name in local_names:
+                    raise SystemExit(f"Duplicate local/{name}: {local_names[name]} and {relative}")
+                local_names[name] = relative
             identifier = f"{source}/{name}"
             mode = "explicit"
             if identifier in AUTO and not explicit_only:
                 mode = "auto"
-            if name in ENTRY_POINTS:
+            if not local and name in ENTRY_POINTS:
                 mode = "workflow"
-            if relative.parts[0] == "automations":
+            if not local and relative.parts[0] == "automations":
                 mode = "requires-runtime"
             yield {
                 "id": identifier,
                 "path": skill_path.as_posix(),
                 "upstream_path": relative.as_posix(),
-                "source": info["url"],
-                "commit": info["commit"],
+                "source": source if local else info["url"],
+                "commit": None if local else info["commit"],
                 "mode": mode,
                 "requirements": REQUIREMENTS.get(identifier),
             }
@@ -111,17 +124,16 @@ def main():
         install(args.harness, args.home)
         return
 
-    original = list(catalog())
     if args.command == "list":
         rows = [
-            row for row in original
-            if (not args.mode or row["mode"] == args.mode)
-            and (not args.source or row["id"].startswith(f"{args.source}/"))
+            row for row in catalog(args.source)
+            if not args.mode or row["mode"] == args.mode
         ]
         print(json.dumps(rows, ensure_ascii=True, indent=2))
         return
 
     name = args.skill.strip().lower()
+    original = list(catalog(name.partition("/")[0] if "/" in name else None))
     rows = [row for row in original if row["id"] == name]
     if len(rows) != 1:
         candidates = [row["id"] for row in original if row["id"].endswith(f"/{name}")]

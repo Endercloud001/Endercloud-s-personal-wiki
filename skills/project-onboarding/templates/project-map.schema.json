@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["facts", "learning"],
+  "properties": {
+    "facts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tier", "goal", "modules", "flows", "unknowns"],
+      "anyOf": [{"required": ["commit_sha"]}, {"required": ["snapshot"]}],
+      "properties": {
+        "commit_sha": {"type": "string", "pattern": "^[a-fA-F0-9]{7,64}$"},
+        "snapshot": {"$ref": "#/$defs/text"},
+        "tier": {"enum": ["Standard"]},
+        "goal": {"$ref": "#/$defs/text"},
+        "verification_scope": {"$ref": "#/$defs/text"},
+        "modules": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/module"}},
+        "flows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/flow"}},
+        "unknowns": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+      }
+    },
+    "learning": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chapter", "levels", "self_tests", "blockers"],
+      "properties": {
+        "chapter": {"$ref": "#/$defs/id"},
+        "levels": {
+          "type": "object", "required": ["L1", "L2", "L3", "L4", "L5", "L6"],
+          "propertyNames": {"pattern": "^L[1-6]$"},
+          "properties": {
+            "L1": {"$ref": "#/$defs/foundation"},
+            "L2": {"$ref": "#/$defs/foundation"},
+            "L3": {"$ref": "#/$defs/foundation"}
+          },
+          "additionalProperties": {"$ref": "#/$defs/status"}
+        },
+        "self_tests": {"type": "object", "additionalProperties": {"$ref": "#/$defs/status"}},
+        "blockers": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]+$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "status": {"enum": ["pending", "read", "passed", "failed", "review"]},
+    "foundation": {"enum": ["pending", "read", "passed", "failed", "review", "skipped"]},
+    "module": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "chapter", "paths"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "chapter": {"$ref": "#/$defs/id"},
+        "paths": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}}
+      }
+    },
+    "flow": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "chapter", "nodes"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/text"},
+        "chapter": {"$ref": "#/$defs/id"},
+        "anchor": {"$ref": "#/$defs/id"},
+        "nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}}
+      }
+    },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["module", "relative_path", "symbol", "evidence"],
+      "properties": {
+        "module": {"$ref": "#/$defs/id"},
+        "relative_path": {"$ref": "#/$defs/text"},
+        "symbol": {"$ref": "#/$defs/text"},
+        "anchor": {"$ref": "#/$defs/text"},
+        "evidence": {"enum": ["runtime-verified", "source-confirmed", "history-recorded", "inferred", "unknown"]}
+      }
+    }
+  }
+}
