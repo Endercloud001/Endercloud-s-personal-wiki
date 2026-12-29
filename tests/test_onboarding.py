@@ -204,33 +204,45 @@ class TestOnboarding(unittest.TestCase):
 
     def test_atomic_replace_retries_only_sharing_errors(self):
         self.index.write_text("old", encoding="utf-8")
-        original = Path.replace
         locked = OSError("locked")
         locked.winerror = 32
         for exc, count in [(locked, 4), (PermissionError(), 4), (OSError("disk full"), 1)]:
             with self.subTest(exc=exc), patch.object(Path, "replace", side_effect=exc) as replace, \
-                    patch("time.sleep") as sleep, redirect_stderr(StringIO()) as errors, \
-                    patch.object(sys, "argv", ["build", str(self.root), "--repo", str(self.root / "src")]):
-                before = set(self.root.iterdir())
-                with redirect_stdout(StringIO()), self.assertRaises(SystemExit) as failure:
-                    cli(build_site.build)
-                self.assertEqual(failure.exception.code, 1)
-                self.assertIn("页面仍为旧版" if count == 4 else "disk full", errors.getvalue())
+                    patch("time.sleep") as sleep:
+                with self.assertRaisesRegex(OSError, "页面仍为旧版" if count == 4 else "disk full"):
+                    build_site.replace_page(self.root / "temporary", self.index)
                 self.assertEqual(replace.call_count, count)
                 self.assertEqual(sleep.call_count, count - 1)
                 self.assertEqual(self.index.read_text(), "old")
-                self.assertEqual(set(self.root.iterdir()), before)
-        with patch.object(Path, "replace", autospec=True) as replace, \
+        with patch.object(Path, "replace", side_effect=[locked, None]) as replace, \
                 patch("time.sleep") as sleep:
-            def retry(path, target):
-                if replace.call_count == 1:
-                    raise locked
-                return original(path, target)
-            replace.side_effect = retry
-            with redirect_stdout(StringIO()):
-                build_site.build(self.root, self.root / "src")
+            build_site.replace_page(self.root / "temporary", self.index)
+            self.assertEqual(replace.call_count, 2)
             sleep.assert_called_once_with(0.05)
-            self.assertIn("<html", self.index.read_text(encoding="utf-8"))
+
+    def test_failed_replace_keeps_old_page_and_cleans_temporary(self):
+        self.index.write_text("old", encoding="utf-8")
+        before = set(self.root.iterdir())
+        with patch.object(Path, "replace", side_effect=PermissionError()), \
+                patch.object(sys, "argv", ["build", str(self.root), "--repo", str(self.root / "src")]), \
+                redirect_stderr(StringIO()) as errors, redirect_stdout(StringIO()):
+            with self.assertRaises(SystemExit) as failure:
+                cli(build_site.build)
+            self.assertEqual(failure.exception.code, 1)
+            self.assertIn("页面仍为旧版", errors.getvalue())
+            self.assertEqual(self.index.read_text(), "old")
+            self.assertEqual(set(self.root.iterdir()), before)
+
+    def test_cleanup_lock_preserves_build_error(self):
+        self.index.write_text("old", encoding="utf-8")
+        with patch.object(Path, "replace", side_effect=OSError("disk full")), \
+                patch.object(Path, "unlink", side_effect=PermissionError("locked")) as unlink, \
+                patch("time.sleep"), redirect_stderr(StringIO()) as errors, redirect_stdout(StringIO()):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                build_site.build(self.root, self.root / "src")
+            self.assertEqual(unlink.call_count, 4)
+            self.assertIn("locked", errors.getvalue())
+            self.assertEqual(self.index.read_text(), "old")
 
     def test_open_answers_fit_in_browser(self):
         browser = next((exe for exe in (

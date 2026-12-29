@@ -3,6 +3,7 @@
 from html import escape
 from pathlib import Path
 import re
+import sys
 from tempfile import NamedTemporaryFile
 import time
 
@@ -47,20 +48,32 @@ def learning_summary(learning):
     return "".join(parts)
 
 
-def replace_page(temporary, target):
-    """Retry only the atomic rename, never truncate the last good page."""
+def is_locked(error):
+    return isinstance(error, PermissionError) or getattr(error, "winerror", None) == 32
+
+
+def retry_locked(operation, *args, **kwargs):
     for delay in (0, 0.05, 0.1, 0.2):
         if delay:
             time.sleep(delay)
         try:
-            temporary.replace(target)
-            return
+            return operation(*args, **kwargs)
         except OSError as error:
-            if not isinstance(error, PermissionError) and getattr(error, "winerror", None) != 32:
+            if not is_locked(error):
                 raise
             last_error = error
-    state = "索引已更新，页面仍为旧版" if target.exists() else "未能创建页面"
-    raise OSError(f"{state}，请关闭占用后重试构建。{target} ({last_error})") from last_error
+    raise last_error
+
+
+def replace_page(temporary, target):
+    """Never truncate the last good page."""
+    try:
+        retry_locked(temporary.replace, target)
+    except OSError as error:
+        if not is_locked(error):
+            raise
+        state = "索引已更新，页面仍为旧版" if target.exists() else "未能创建页面"
+        raise OSError(f"{state}，请关闭占用后重试构建。{target} ({error})") from error
 
 
 def build(root, repo):
@@ -84,8 +97,12 @@ def build(root, repo):
         with output:
             output.write(html)
         replace_page(temporary, target)
-    finally:
-        temporary.unlink(missing_ok=True)
+    except BaseException:
+        try:
+            retry_locked(temporary.unlink, missing_ok=True)
+        except OSError as error:
+            print(f"未能清理临时文件 {temporary} ({error})", file=sys.stderr)
+        raise
     print(f"{target} ({status})")
 
 
