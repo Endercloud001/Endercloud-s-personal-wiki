@@ -2,6 +2,7 @@
 
 import argparse
 import ast
+from functools import partial
 import json
 from pathlib import Path
 import re
@@ -137,6 +138,27 @@ def check_version(repo, facts):
         raise ValueError("cannot verify Git version; use snapshot for non-Git sources") from error
 
 
+def branch_target(flow):
+    return flow["chapter"] + ("--" + flow["anchor"] if "anchor" in flow else "")
+
+
+def check_excerpt(repo, name, snippet, location):
+    compact = "".join(snippet.split())
+    if not compact:
+        raise ValueError(f"{location}: empty excerpt")
+    path = source_path(repo, name)
+    scan(path.relative_to(repo).as_posix(), location)
+    if not path.is_file():
+        raise ValueError(f"{location}: expected source file {name}")
+    if path.suffix == ".py":
+        with tokenize.open(path) as source:
+            text = source.read()
+    else:
+        text = path.read_text(encoding="utf-8-sig")
+    if compact not in "".join(text.split()):
+        raise ValueError(f"{location}: excerpt does not match {name} after removing whitespace")
+
+
 def validate(root, repo):
     """Check the project map, source locations and offline links without writing files."""
     files = read_bundle(root.resolve())
@@ -147,6 +169,10 @@ def validate(root, repo):
     # Scan decoded strings too, including JSON Unicode escapes.
     scan(json.dumps(project, ensure_ascii=False), "data/project-map.json")
     check_shape(project)
+    learning = project["learning"]
+    if (any("needs-unassisted-retest" in b for b in learning["blockers"])
+            and learning["levels"]["L6"] != "review"):
+        raise ValueError("learning.levels.L6 must be review while needs-unassisted-retest is open")
     repo = repo.resolve()
     facts = project["facts"]
     modules = {}
@@ -177,7 +203,8 @@ def validate(root, repo):
     targets = {name: module["chapter"] for name, module in modules.items()}
     chapters = [*targets.values(), project["learning"]["chapter"],
                 *(flow["chapter"] for flow in facts["flows"])]
-    nav, body = render_guide(files, targets, chapters)
+    branches = [(f["chapter"], branch_target(f)) for f in facts["flows"] if "anchor" in f]
+    nav, body = render_guide(files, targets, chapters, partial(check_excerpt, repo), branches)
     scan(body, "rendered guide")
     return project, nav, body
 

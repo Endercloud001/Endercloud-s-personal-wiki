@@ -63,7 +63,24 @@ def diagram(text, name, modules):
     return ET.tostring(root, encoding="unicode", method="xml")
 
 
-def render_guide(files, modules, required):
+def render_fence(info, snippet, location, check_excerpt):
+    """Keep legacy unmarked fences readable without claiming a verified match."""
+    kind, caption = "code", "查看源码 · 未逐字核对"
+    if info == "answer":
+        kind, caption = "answer", "核对答案"
+    elif re.fullmatch(r"(?:[\w.+#-]+\s+)?example", info):
+        kind, caption = "example", "示意片段"
+    elif match := re.fullmatch(r'(?:[\w.+#-]+\s+)?source=(?:"([^"]+)"|([^\s"]+))', info):
+        path = match[1] or match[2]
+        check_excerpt(path, snippet, location)
+        caption = f"逐字摘录 · {escape(path)}"
+    elif not re.fullmatch(r"[\w.+#-]*", info) or info == "source":
+        raise ValueError(f"{location}: invalid code fence, use source=path or example")
+    return (f'<details class="{kind}"><summary>{caption}</summary>'
+            f'<pre><code>{escape(snippet)}</code></pre></details>')
+
+
+def render_guide(files, modules, required, check_excerpt, branch_links):
     guides, diagrams = {}, {}
     for filename, text in files.items():
         name = PurePosixPath(filename).stem
@@ -75,7 +92,7 @@ def render_guide(files, modules, required):
         if chapter not in guides:
             raise ValueError(f"missing chapter: guide/{chapter}.md")
     anchors = set(guides)
-    links = []
+    links = list(branch_links)
     nav, body = [], []
 
     def inline(line):
@@ -106,11 +123,10 @@ def render_guide(files, modules, required):
         body.append(f'<section id="{chapter}">')
         code = None
         listing = None
-        for line in text.splitlines() + [""]:
+        for number, line in enumerate(text.splitlines() + [""], 1):
             if code is not None:
                 if line.strip() == "```":
-                    snippet = escape("\n".join(code))
-                    body.append(f"<details><summary>{caption}</summary><pre><code>{snippet}</code></pre></details>")
+                    body.append(render_fence(info, "\n".join(code), location, check_excerpt))
                     code = None
                 else:
                     code.append(line)
@@ -126,7 +142,8 @@ def render_guide(files, modules, required):
                     body.append(f"<{listing}>")
                 body.append(f"<li>{inline(item[2])}</li>")
             elif line.startswith("```"):
-                caption = "核对答案" if line[3:].strip() == "answer" else "查看源码"
+                info = line[3:].strip()
+                location = f"guide/{chapter}.md:{number}"
                 code = []
             elif heading := HEADING.fullmatch(line):
                 marks, label, term = heading.groups()

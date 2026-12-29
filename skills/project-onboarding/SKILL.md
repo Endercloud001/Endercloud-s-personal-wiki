@@ -50,17 +50,22 @@ python skills/project-onboarding/scripts/build_site.py $bundle --repo $repo
 
 - `data/project-map.json` 遵循[索引结构](templates/project-map.schema.json)。用 `facts.commit_sha` 或 `facts.snapshot` 标版本。模块 paths 用相对路径，目录以 / 结尾。节点的 symbol 用 Python 函数或类的短名，重名用定义内的 anchor 片段区分。其他语言精确匹配单词，anchor 必须同一行。行号只看校验输出。
 - `guide/01-start.md` 等按文件名排序。文件名主干即 chapter，用英文字母、数字、短横线和下划线，避免连续两个短横线。用 `## 节点 {#node}` 定义术语，用 `[节点](02-flow.md#node)` 或 `[流程](02-flow.md)` 跳转。
-- [正文渲染器](scripts/guide.py)支持一至六级 `#` 标题、单行段落、单层有序或无序列表、双星号粗体、行内代码和三反引号代码块。围栏语言写 `answer` 折叠答案，其余折叠源码。表格和原生 HTML 只显示为文本。阅读顺序用编号列表，折叠内容用代码围栏，链接仅指向本地章节或术语。
+- [正文渲染器](scripts/guide.py)支持一至六级 `#` 标题、单行段落、单层有序或无序列表、双星号粗体、行内代码和三反引号代码块。表格和原生 HTML 只显示为文本。链接仅指向本地章节或术语。
+- 三反引号后写 `answer` 折叠并换行显示答案。源码逐字摘录写 `python source=src/main.py`，路径相对源码根目录，含空格用双引号。校验器去除两边全部空白后精确匹配连续子串，仍需人工核对缩进和字符串中的空格。删改、拼接或伪代码写 `python example`，页面标「示意片段」，跳过逐字匹配。旧版无标记代码块显示未逐字核对。
 - 直接输出 `diagrams/architecture.svg`，每个模块恰好一个 `<g id="模块ID">`，构建时按索引生成链接。其他图也用静态 SVG。用 viewBox、基础形状、文本及直接的 fill、stroke 属性，省去 style、脚本、外链、defs 和 marker。完整白名单见渲染器的 SVG_TAGS 和 SVG_ATTRS。
 - 每张图最多引用一次，单独一行写 `![模块](../diagrams/architecture.svg)`，未引用的图置于章前。guide、diagrams、data 只放章节 Markdown、静态 SVG 和 project-map.json。可选的 Mermaid 图源放在同级 `sources/`，构建器不会转换 `.mmd`。
-- [内置模板](templates/reader.html)生成 `index.html`。运行徽章按具有运行证据的节点数计算。命中密钥或敏感路径时先移除泄露内容，再构建。
+- 在 `facts.verification_scope` 写明「真实运行」「离线模拟」或混合范围，静态分析可省略。只给走过的分支标 `runtime-verified`。[首页](templates/reader.html)按路径引用计数，同一符号在不同路径分别取证。未运行的分支在对应章节设标题锚点，如 `## 自动重试 {#retry}`，在 `facts.flows[]` 填 `"label": "自动重试", "anchor": "retry"`，缺省显示路径 ID 并跳到章首。命中密钥或敏感路径时先移除泄露内容，再构建。
 
 ## 模式 C · 自学与按问题带读
 
 先交付自由翻阅的材料。翻页和展开答案只改变页面阅读位置，不能证明已通过 L5/L6。
 用户提问时核对版本、learning.chapter、levels、self_tests 与 blockers，回读源码，从卡点续讲。
 例如先解释一个事件，再请读者独立找另一事件，预测取消订阅后哪个状态不再更新。只问注册点时答完即可。
-把实际续读章节、自测结果和卡点回写 learning 并重建。已阅读记 read，未作答保留 pending。只有实际答出设计依据或完成独立迁移推演，才分别将 L5 或 L6 记为 passed。
+把实际续读章节、自测结果和卡点回写 `learning` 并重建。卡点写清题目和下一步，首页会显示卡点与 `review` 自测。已阅读记 `read`，未作答保留 `pending`。
+
+- L1–L3 在带读中已自然展示的能力，按实际回答逐项确认后记 `passed`。读者明确跳过的基础项记 `skipped`。不可根据高阶成绩倒推基础项。L5 须由读者区分设计证据与推断。
+- **L6 独立复测。** 导师一旦给出关键接口签名、修改点或具体测试用例，本题与 L6 总评只能记 `review`。在 `blockers` 写入 `needs-unassisted-retest` 和待复核能力，禁止记 `passed` 或清空该卡点。读者答对提示题、导师代跑验证都不能解除限制。
+- 换一条教材和带读均未讲过的路径，只给需求。读者须独立定位修改点、说明影响范围、提出可证伪的验证方法（输入、预期及推翻方案的观察结果）。三项齐全才将新题和 L6 记 `passed`，移除对应复测卡点，保留原提示题的 `review` 记录。
 
 ## 可选工具
 

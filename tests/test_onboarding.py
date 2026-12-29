@@ -1,15 +1,24 @@
 """CLI smoke tests. The sample project is never imported or executed."""
 
 import json
+import os
+from contextlib import redirect_stderr, redirect_stdout
+from html import escape
 from html.parser import HTMLParser
+from io import StringIO
 from pathlib import Path
 import subprocess
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/project-onboarding/scripts"
+sys.path.insert(0, str(SCRIPTS))
+import build_site
+from validate_map import cli
+sys.path.pop(0)
 
 
 def sample(root):
@@ -137,6 +146,134 @@ class TestOnboarding(unittest.TestCase):
         self.save()
         self.assertIn("flow.py:4", self.run_cli())
 
+    def test_resume_and_unassisted_retest(self):
+        learning = self.project["learning"]
+        learning.update(chapter="02-flow", blockers=["needs-unassisted-retest <查调用方>"],
+                        self_tests={"设计 & 验证": "review", "other": "passed"})
+        learning["levels"].update(L1="skipped", L6="passed")
+        self.save()
+        self.run_cli(error="needs-unassisted-retest")
+        learning["levels"]["L6"] = "review"
+        self.save()
+        self.run_cli("build_site")
+        header = self.index.read_text(encoding="utf-8").split("<header>")[1].split("</header>")[0]
+        self.assertIn('href="#02-flow"', header)
+        self.assertIn("L1 skipped", header)
+        self.assertIn("needs-unassisted-retest &lt;查调用方&gt;", header)
+        self.assertIn("设计 &amp; 验证", header)
+        self.assertNotIn("other", header)
+        learning["blockers"] = ["独立设计新用例"]
+        self.save()
+        self.run_cli("build_site")
+        self.assertIn("独立设计新用例", self.index.read_text(encoding="utf-8"))
+
+    def test_verification_by_path_reference(self):
+        self.facts["verification_scope"] = "离线模拟"
+        self.facts["flows"].append({"id": "retry", "chapter": "02-flow", "anchor": "node", "label": "自动重试",
+                                    "nodes": [dict(self.node)]})
+        for node in self.facts["flows"][0]["nodes"]:
+            node["evidence"] = "runtime-verified"
+        self.save()
+        self.run_cli("build_site")
+        header = self.index.read_text(encoding="utf-8").split("<header>")[1].split("</header>")[0]
+        self.assertIn("离线模拟覆盖 2/3 条路径引用", header)
+        self.assertIn('href="#02-flow--node"', header)
+        self.assertIn("1 处自动重试仅核对源码", header)
+        self.facts["flows"][1]["anchor"] = "missing"
+        self.save()
+        self.run_cli(error="missing anchor #02-flow--missing")
+
+    def test_excerpt_and_illustration(self):
+        page = self.root / "guide/extra.md"
+        page.write_text("```python source=main.py\nreturn   create_tutorial_flow( )\n```\n"
+                        "```python example\nreturn simplified()\n```", encoding="utf-8")
+        self.run_cli("build_site")
+        html = self.index.read_text(encoding="utf-8")
+        for marker in ("逐字摘录", "main.py", "示意片段", "simplified()", 'class="answer"'):
+            self.assertIn(marker, html)
+        for info, code, error in [
+            ("source=main.py", "return changed()", "extra.md:1"),
+            ("source=main.py", "  ", "empty excerpt"),
+            ("source=../index.html", "test", "repository-relative"),
+            ("source=", "test", "fence"),
+            ("source=main.py example", "test", "fence"),
+        ]:
+            with self.subTest(info=info, code=code):
+                page.write_text(f"```python {info}\n{code}\n```", encoding="utf-8")
+                self.run_cli("build_site", error=error)
+
+    def test_atomic_replace_retries_only_sharing_errors(self):
+        self.index.write_text("old", encoding="utf-8")
+        original = Path.replace
+        locked = OSError("locked")
+        locked.winerror = 32
+        for exc, count in [(locked, 4), (PermissionError(), 4), (OSError("disk full"), 1)]:
+            with self.subTest(exc=exc), patch.object(Path, "replace", side_effect=exc) as replace, \
+                    patch("time.sleep") as sleep, redirect_stderr(StringIO()) as errors, \
+                    patch.object(sys, "argv", ["build", str(self.root), "--repo", str(self.root / "src")]):
+                before = set(self.root.iterdir())
+                with redirect_stdout(StringIO()), self.assertRaises(SystemExit) as failure:
+                    cli(build_site.build)
+                self.assertEqual(failure.exception.code, 1)
+                self.assertIn("页面仍为旧版" if count == 4 else "disk full", errors.getvalue())
+                self.assertEqual(replace.call_count, count)
+                self.assertEqual(sleep.call_count, count - 1)
+                self.assertEqual(self.index.read_text(), "old")
+                self.assertEqual(set(self.root.iterdir()), before)
+        with patch.object(Path, "replace", autospec=True) as replace, \
+                patch("time.sleep") as sleep:
+            def retry(path, target):
+                if replace.call_count == 1:
+                    raise locked
+                return original(path, target)
+            replace.side_effect = retry
+            with redirect_stdout(StringIO()):
+                build_site.build(self.root, self.root / "src")
+            sleep.assert_called_once_with(0.05)
+            self.assertIn("<html", self.index.read_text(encoding="utf-8"))
+
+    def test_open_answers_fit_in_browser(self):
+        browser = next((exe for exe in (
+            os.environ.get("CHROME_BIN"), shutil.which("chromium"), shutil.which("google-chrome"),
+            "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+            "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        ) if exe and Path(exe).is_file()), None)
+        if not browser:
+            self.skipTest("set CHROME_BIN to a local Chromium browser")
+        page = self.root / "guide/02-flow.md"
+        with page.open("a", encoding="utf-8") as f:
+            f.write("\n```answer\n" + "X" * 300 + "\n```\n")
+        self.run_cli("build_site")
+        # Separate frames give exact viewport widths even with a desktop minimum window size.
+        src = escape(self.index.read_text(encoding="utf-8"))
+        frames = "".join(f'<iframe width="{w}" srcdoc="{src}"></iframe>' for w in (390, 1024, 1440))
+        probe = self.root / "probe.html"
+        probe.write_text('<meta charset="utf-8">' + frames + """
+<script>
+onload = () => {
+  for (const frame of document.querySelectorAll("iframe")) {
+    const doc = frame.contentDocument;
+    const folds = [...doc.querySelectorAll("details")];
+    folds.forEach(d => d.open = true);
+    const answers = folds.filter(d => d.querySelector("summary").textContent === "核对答案");
+    if (answers.length !== 2 || answers.some(d => {
+      const p = d.querySelector("pre");
+      return !p.clientWidth || p.scrollWidth > p.clientWidth;
+    })) return;
+    const code = doc.querySelector("pre");
+    if (doc.defaultView.getComputedStyle(code).whiteSpace !== "pre") return;
+  }
+  document.body.dataset.fit = "yes";
+};
+</script>""", encoding="utf-8")
+        result = subprocess.run([browser, "--headless", "--dump-dom", "--no-first-run",
+                                 "--disable-background-networking", "--disable-sync",
+                                 "--host-resolver-rules=MAP * ~NOTFOUND",
+                                 f"--user-data-dir={self.root / 'profile'}", probe.as_uri()],
+                                capture_output=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+        self.assertTrue(b'<body data-fit="yes">' in result.stdout, "open answers overflow or source wraps")
+
     def test_learning_snapshot_and_escaped_content(self):
         self.facts["goal"] = "<script>alert(0)</script> {{body}}"
         self.node["evidence"] = "runtime-verified"
@@ -146,12 +283,15 @@ class TestOnboarding(unittest.TestCase):
         html = self.index.read_text(encoding="utf-8")
         self.assertIn("demo-1", html)
         self.assertIn("partial", html)
+        self.assertIn("运行方式未注明", html)
         self.assertIn("L5 read", html)
         self.assertIn("&lt;script&gt;alert(0)&lt;/script&gt; {{body}}", html)
         self.assertEqual(html.count("<script>"), 1)
         self.facts["flows"][0]["nodes"][0]["evidence"] = "runtime-verified"
+        self.facts["verification_scope"] = "真实运行"
         self.save()
         self.assertIn("runtime-verified", self.run_cli("build_site"))
+        self.assertIn("真实运行覆盖 2/2 条路径引用", self.index.read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("git") and (SCRIPTS.parents[2] / ".git").exists(), "needs Git checkout")
     def test_commit_checked_against_checkout(self):

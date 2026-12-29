@@ -12,6 +12,7 @@
         "snapshot": {"$ref": "#/$defs/text"},
         "tier": {"enum": ["Standard"]},
         "goal": {"$ref": "#/$defs/text"},
+        "verification_scope": {"$ref": "#/$defs/text"},
         "modules": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/module"}},
         "flows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/flow"}},
         "unknowns": {"type": "array", "items": {"$ref": "#/$defs/text"}}
@@ -25,6 +26,11 @@
         "levels": {
           "type": "object", "required": ["L1", "L2", "L3", "L4", "L5", "L6"],
           "propertyNames": {"pattern": "^L[1-6]$"},
+          "properties": {
+            "L1": {"$ref": "#/$defs/foundation"},
+            "L2": {"$ref": "#/$defs/foundation"},
+            "L3": {"$ref": "#/$defs/foundation"}
+          },
           "additionalProperties": {"$ref": "#/$defs/status"}
         },
         "self_tests": {"type": "object", "additionalProperties": {"$ref": "#/$defs/status"}},
@@ -36,6 +42,7 @@
     "id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]+$"},
     "text": {"type": "string", "pattern": "\\S"},
     "status": {"enum": ["pending", "read", "passed", "failed", "review"]},
+    "foundation": {"enum": ["pending", "read", "passed", "failed", "review", "skipped"]},
     "module": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "chapter", "paths"],
@@ -50,7 +57,9 @@
       "required": ["id", "chapter", "nodes"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/text"},
         "chapter": {"$ref": "#/$defs/id"},
+        "anchor": {"$ref": "#/$defs/id"},
         "nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}}
       }
     },
