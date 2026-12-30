@@ -56,9 +56,9 @@ python skills/project-onboarding/scripts/build_site.py $bundle --repo $repo
 
 - `data/project-map.json` 遵循[索引结构](templates/project-map.schema.json)。用 `facts.commit_sha` 或 `facts.snapshot` 标版本。模块 paths 用相对路径，目录以 / 结尾。节点的 symbol 用 Python 函数或类的短名，重名用定义内的 anchor 片段区分。`.gd` 支持 class_name、缩进内部类和普通或静态 func，`.cs` 支持类、结构体、接口和常见单行方法声明（含表达式体）。可用 `类型.方法` 或声明同行的 `anchor` 消歧。复杂语法或范围不明时回读定义，不能用调用行代替。其他语言精确匹配单词，anchor 必须同一行。行号只看校验输出。
 - `guide/01-start.md` 等按文件名排序。文件名主干即 chapter，用英文字母、数字、短横线和下划线，避免连续两个短横线。用 `## 节点 {#node}` 定义术语，用 `[节点](02-flow.md#node)` 或 `[流程](02-flow.md)` 跳转。
-- [正文渲染器](scripts/guide.py)支持一至六级 `#` 标题、单行段落、单层有序或无序列表、双星号粗体、行内代码和三反引号代码块。表格和原生 HTML 只显示为文本。链接仅指向本地章节或术语。
+- [正文渲染器](scripts/guide.py)支持一至六级 `#` 标题、单行段落、单层有序或无序列表、双星号粗体、行内代码和三反引号代码块。支持连续一级 `>` 引用和单行表头表格，分隔行每列用至少三个短横线。单元格内的竖线写成 `\|` 或放入行内代码。原生 HTML 只显示为文本。链接仅指向本地章节或术语。
 - 三反引号后写 `answer` 折叠并换行显示答案。源码逐字摘录写 `python source=src/main.py`，路径相对源码根目录，含空格用双引号。校验器去除两边全部空白后精确匹配连续子串，仍需人工核对缩进和字符串中的空格。删改、拼接或伪代码写 `python example`，页面标「示意片段」，跳过逐字匹配。旧版无标记代码块显示未逐字核对。
-- 直接输出 `diagrams/architecture.svg`，每个模块恰好一个 `<g id="模块ID">`，构建时按索引生成链接。其他图也用静态 SVG。用 viewBox、基础形状、文本及直接的 fill、stroke 属性，省去 style、脚本、外链、defs 和 marker。完整白名单见渲染器的 SVG_TAGS 和 SVG_ATTRS。
+- 直接输出 `diagrams/architecture.svg`，每个模块恰好一个 `<g id="模块ID">`，构建时按索引生成链接。其他图也用静态 SVG。原图正文字号建议 ≥ 14px，窄屏可切到原尺寸横向平移。用 viewBox、基础形状、文本及直接的 fill、stroke 属性，省去 style、脚本、外链、defs 和 marker。完整白名单见渲染器的 SVG_TAGS 和 SVG_ATTRS。
 - 每张图最多引用一次，单独一行写 `![模块](../diagrams/architecture.svg)`，未引用的图置于章前。guide、diagrams、data 只放章节 Markdown、静态 SVG 和 project-map.json。可选的 Mermaid 图源放在同级 `sources/`，构建器不会转换 `.mmd`。
 - 在 `facts.verification_scope` 写明「真实运行」「离线模拟」或混合范围，静态分析可省略。只给走过的分支标 `runtime-verified`。[首页](templates/reader.html)按路径引用计数，同一符号在不同路径分别取证。未运行的分支在对应章节设标题锚点，如 `## 自动重试 {#retry}`，在 `facts.flows[]` 填 `"label": "自动重试", "anchor": "retry"`，缺省显示路径 ID 并跳到章首。命中密钥或敏感路径时先移除泄露内容，再构建。
 

@@ -593,6 +593,169 @@ func run():
                     with self.assertRaisesRegex(ValueError, "scope"):
                         locate(path, dict(node, symbol="Outer.Add"))
 
+    def test_table_and_quote(self):
+        page = self.root / "guide/reader-main.md"
+        page.write_text(r"""# 表格
+> 读 [流程](02-flow.md)
+> <tag>
+
+| 阅读顺序 | 要回答的问题 | 暂时跳过 |
+| --- | --- | --- |
+| 先读玩家输入 | 取消攻击由谁触发？ | 动画帧配置 |
+| 再看状态变化 | 哪个状态被清空，下一次输入还会沿用吗？ | 角色皮肤和贴图加载 |
+| [入口](01-start.md) | a\|b | `a|b` |
+
+plain | text
+```example
+|a|b|
+|---|---|
+> literal
+```
+""", encoding="utf-8")
+        self.run_cli("build_site")
+        html = self.index.read_text(encoding="utf-8")
+        for part in ('<th scope="col">阅读顺序', '<td>a|b</td>', '<td><code>a|b</code>',
+                     '<blockquote>读 <a href="#02-flow">流程</a><br>&lt;tag&gt;', '<p>plain | text</p>',
+                     '|a|b|\n|---|---|\n&gt; literal', 'id="reader-main"', 'href="#ui:main"'):
+            self.assertIn(part, html)
+        self.assertEqual(html.count("<table>"), 1)
+        for row, error in [("|one|", ":3"), ("|x|y|z|", ":3"), ("[x](missing.md)|b", "missing anchor")]:
+            page.write_text("a|b\n---|---\n" + row, encoding="utf-8")
+            self.run_cli("build_site", error=error)
+
+    def test_layout(self):
+        self.svg.write_text("""<svg viewBox="0 0 620 260" font-size="18">
+<g id="cli"><text x="10" y="40">入口</text></g>
+<g id="flow"><text x="550" y="40"><tspan>流程</tspan></text></g></svg>""", encoding="utf-8")
+        for name, attrs in [("explicit", 'width="200px" height="100"'), ("bbox", "")]:
+            (self.root / f"diagrams/{name}.svg").write_text(
+                f'<svg {attrs}><rect x="0" y="0" width="160" height="80"/></svg>', encoding="utf-8")
+        (self.root / "guide/toc-nav.md").write_text("""# 导航
+![显式](../diagrams/explicit.svg)
+![测量](../diagrams/bbox.svg)
+a|b|c|d
+---|---|---|---
+1|2|3|4
+```python source=main.py
+def main():
+```
+```example
+abc
+```
+""", encoding="utf-8")
+        self.run_cli("build_site")
+        html = self.index.read_text(encoding="utf-8")
+        for rule in ("prefers-reduced-motion", "pre:focus-visible", "svg a:focus-visible", "--ui-border:#6f8680"):
+            self.assertIn(rule, html)
+        self.probe("""
+        const fit = one('[data-mode=fit]'), actual = one('[data-mode=actual]');
+        const vp = one('.diagram-viewport'), table = one('.table-wrap');
+        const narrow = win.innerWidth===390;
+        const sizes = all('.diagram svg').slice(1).map(e=>e.getBoundingClientRect());
+        check(sizes.length===2 && sizes[0].width===200 && sizes[0].height===100 &&
+          sizes[1].width===160 && sizes[1].height===80,'fallback sizes');
+        const checked = b => b.getAttribute('aria-pressed')==='true';
+        const noOverflow = () => check(doc.documentElement.scrollWidth<=win.innerWidth,'page overflow');
+        const font = () => Math.min(...all('svg text,svg tspan').filter(t=>t.textContent.trim()).map(t=>{
+          const m=t.getScreenCTM();
+          return Math.hypot(m.c,m.d)*parseFloat(style(t).fontSize);
+        }));
+        noOverflow();
+        check(all('h1').length===1 && one('.skip-link').hash==='#ui:main' && one('main').id==='ui:main','headings');
+        check(checked(actual)===narrow && checked(fit)!==narrow && font()>=14,'initial '+font());
+        if(narrow){
+          check(vp.scrollWidth>vp.clientWidth && table.scrollWidth>table.clientWidth,'local scroll');
+          const toc=one('.toc-toggle');
+          toc.click();
+          check(toc.getAttribute('aria-expanded')==='true' && one('nav').offsetHeight,'toc');
+          check(all('button:not(.fallback button),summary,nav a').every(e=>e.offsetHeight>=44),'target size');
+          toc.click();
+          check(!one('nav').offsetHeight,'close toc');
+        }
+        all('details').forEach(d=>d.open=true);
+        noOverflow();
+        const answer=one('.answer pre');
+        check(answer.scrollWidth<=answer.clientWidth && style(answer).fontFamily===style(doc.body).fontFamily
+          && style(answer).backgroundColor==='rgb(244, 249, 246)','answer');
+        check(one('details.code.unverified') && one('details.example') &&
+          style(one('details.source pre')).whiteSpace==='pre','fences');
+        if(narrow) {
+          vp.dispatchEvent(new win.KeyboardEvent('keydown',{key:'ArrowRight'}));
+          check(vp.scrollLeft>0,'keyboard pan');
+        }
+        fit.click();
+        win.dispatchEvent(new win.Event('resize'));
+        check(checked(fit) && !checked(actual) && (!narrow || font()<14),'fit '+font());
+        actual.click();
+        noOverflow();
+        check(checked(actual) && !checked(fit) && font()>=14,'actual');
+        for (const [key,hash] of [['cli','#01-start'],['flow','#02-flow']]) {
+          vp.scrollLeft=key==='flow'?vp.scrollWidth:0;
+          const link=one('[data-module='+key+']');
+          link.dispatchEvent(new win.MouseEvent('click',{bubbles:true,cancelable:true,view:win}));
+          await tick();
+          check(win.location.hash===hash && checked(actual),'link '+key+' '+win.location.hash);
+        }
+        win.scrollTo(0,doc.documentElement.scrollHeight);
+        win.dispatchEvent(new win.Event('scroll'));
+        check(one('nav [aria-current]').hash==='#toc-nav','last chapter');
+        """)
+
+    def test_copy_prompt(self):
+        special = "\" ' <script> &"
+        self.project["learning"]["blockers"] = ["旧卡点", "输入\n\t" + special]
+        self.save()
+        page = self.root / "guide/02-flow.md"
+        page.write_text(page.read_text(encoding="utf-8").replace("# 流程", "# 标题 " + special), encoding="utf-8")
+        subprocess.run([sys.executable, "-B", SCRIPTS / "build_site.py", ".", "--repo", "src"],
+                       cwd=self.root, check=True, capture_output=True)
+        html = self.index.read_text(encoding="utf-8")
+        self.assertEqual(html.count("<script>"), 1)
+        self.assertNotIn(str(self.root.parent), html)
+        self.assertNotRegex(html, "innerHTML|execCommand")
+        self.probe(r"""
+        let value;
+        const clipboard = mock => Object.defineProperty(win.navigator,'clipboard',{value:mock,configurable:true});
+        clipboard({writeText:async s=>{value=s;}});
+        const home=all('header .copy'), other=all('section .copy')[1];
+        check(home.length===2,'blockers');
+        home[1].click();
+        await tick();
+        const special = "\" ' <script> &";
+        check(value.includes('输入 '+special) && !value.includes('旧卡点') && !/[\n\t]/.test(value),'special');
+        check(value.includes(PROJECT_NAME) && !value.includes(PARENT) && value.includes('demo-1'),'project');
+        check(one('[role=status][aria-live=polite]').textContent==='已复制','status');
+        other.click();
+        await tick();
+        check(value.includes('02-flow「标题 '+special+'」') && !value.includes('输入'),'chapter');
+        check(!/从入口沿|先预测|create_tutorial_flow|passed|通过|成绩|L6/.test(value),'leak');
+        for (const mock of [{writeText:async()=>{throw Error('denied')}},undefined]) {
+          clipboard(mock);
+          home[0].click();
+          await tick();
+          const area=one('textarea');
+          const selected=()=>doc.activeElement===area && area.selectionStart===0 && area.selectionEnd===area.value.length;
+          check(win.innerWidth!==390 || all('.fallback button,textarea').every(e=>e.offsetHeight>=44),'fallback size');
+          check(area.readOnly && selected() && area.value.includes('旧卡点'),'selection');
+          check(doc.documentElement.scrollWidth<=win.innerWidth,'overflow');
+          area.setSelectionRange(1,1);
+          one('.select').click();
+          check(selected(),'reselect');
+          if(mock) area.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+          else one('.close').click();
+          check(one('.fallback').hidden && doc.activeElement===home[0],'restore focus');
+        }
+        """.replace("PROJECT_NAME", json.dumps(self.root.name)).replace("PARENT", json.dumps(str(self.root.parent))))
+
+    def test_copy_without_blockers(self):
+        self.run_cli("build_site")
+        self.probe("""
+        Object.defineProperty(win.navigator,'clipboard',{value:undefined});
+        one('header .copy').click();
+        await tick();
+        check(one('textarea').value.includes('暂无卡点'),'placeholder');
+        """)
+
     def test_test_targets(self):
         self.project["learning"]["self_tests"] = {"q": "read"}
         for name, value in [("x", {"flows": ["run"]}), ("q", {}), ("q", {"flows": []}),
@@ -692,6 +855,38 @@ func Real(): pass
         self.assertEqual(self.declaration("cs", source, "Box.Read", "int n"), 3)
         self.assertEqual(self.declaration("cs", source, "Box"), 1)
 
+    def test_rc1_prompt_paths(self):
+        self.facts["snapshot"] = "build C:/Users/Private User/repo"
+        self.project["learning"]["blockers"] = [
+            r"检查 C:\Users\Private User\box.cs", "检查/home/PrivateUser/file",
+            r"检查 \\server\PrivateShare\dir", "普通卡点"]
+        (self.root / "guide/03-extra.md").write_text("# 参考 /Users/PrivateUser/a.cs", encoding="utf-8")
+        self.save()
+        self.run_cli("build_site")
+        self.check_prompts(".copy", """
+        check(prompts.every(s=>s.includes('local/project-onboarding') && !/Private|server|Users|C:/.test(s)),
+              'absolute path in copy or fallback');
+        check(prompts.filter(s=>s.includes('普通卡点')).length===2,'safe blocker lost');
+        check(prompts.filter(s=>s.includes('03-extra')).length===2,'chapter lost');
+        """)
+
+    def test_rc1_touch_links(self):
+        self.run_cli("build_site")
+        self.probe("""
+        if(win.innerWidth===390){
+          const sizes=['.learning-card a','.badge-warn a'].map(s=>one(s).getBoundingClientRect().height);
+          check(sizes.every(h=>h>=44),'touch heights '+sizes);
+        }
+        """)
+
+    def test_rc1_chapter_copy_variants(self):
+        (self.root / "guide/03-extra.md").write_text("正文", encoding="utf-8")
+        self.run_cli("build_site")
+        buttons = [attrs for tag, attrs in Document(self.index.read_text(encoding="utf-8")).tags
+                   if tag == "button" and "data-title" in attrs]
+        self.assertEqual([(b["data-chapter"], b["data-title"]) for b in buttons],
+                         [("01-start", "入口"), ("02-flow", "流程"), ("03-extra", "03-extra")])
+
     def test_rc1_generic_return_call(self):
         source = "class Box { public Task<(int, int)> Read() => Load(); }"
         with self.assertRaisesRegex(ValueError, "0 matches"):
@@ -709,6 +904,33 @@ func Real(): pass
         self.assertEqual(self.declaration("cs", source, "Box.Run"), 1)
         with self.assertRaisesRegex(ValueError, "0 matches"):
             self.declaration("cs", source, "where")
+
+    def test_rc1_prompt_boundaries(self):
+        self.project["learning"]["blockers"] = [
+            "/ My Project/Private", "-I/home/Private/include", "CFLAGS=-I/home/Private/include",
+            "检查/项目 资料/Private", "检查/项目 资料/本机文件", "输入/输出", "源码 src/main.py", "请解释 输入/输出"]
+        self.save()
+        self.run_cli("build_site")
+        self.check_prompts("header .copy", """
+        check(prompts.every(s=>!/Private|本机文件/.test(s)), 'absolute path leaked');
+        for (const safe of ['「输入/输出」','请解释 输入/输出','src/main.py']) {
+          check(prompts.filter(s=>s.includes(safe)).length===2,'lost '+safe);
+        }
+        """)
+
+    def check_prompts(self, selector, checks):
+        self.probe("""
+        let captured;
+        const prompts=[];
+        for (const mock of [{writeText:async s=>{captured=s;}}, undefined]) {
+          Object.defineProperty(win.navigator,'clipboard',{value:mock,configurable:true});
+          for (const button of all(""" + json.dumps(selector) + """)) {
+            button.click();
+            await tick();
+            prompts.push(mock ? captured : one('textarea').value);
+          }
+        }
+        """ + checks)
 
     def test_rc1_string_continuation(self):
         source = 'class_name Player\nvar text = \\\n    "hello"\nfunc Real(): pass\n'
