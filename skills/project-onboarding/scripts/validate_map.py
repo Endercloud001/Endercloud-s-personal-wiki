@@ -1,4 +1,4 @@
-"""Validate a Standard onboarding bundle against a local source tree (Python 3.10+)."""
+"""Validate a Standard or Quick onboarding bundle against a local source tree (Python 3.10+)."""
 
 import argparse
 import ast
@@ -64,35 +64,202 @@ def scan(text, label):
             raise ValueError(f"{label}:{line}: {reason}")
 
 
+def read_folder(root, folder, extension):
+    files = {}
+    directory = root / folder
+    if directory.resolve() != directory:
+        raise ValueError(f"{folder}: linked directory")
+    for path in sorted(directory.iterdir()):
+        label = f"{folder}/{path.name}"
+        scan(label, folder)
+        if (path.resolve() != path or not path.is_file() or path.suffix != extension
+                or (folder == "data" and path.name != "project-map.json")):
+            raise ValueError(f"{label}: unexpected or linked file")
+        text = path.read_text(encoding="utf-8-sig")
+        scan(text, label)
+        files[label] = text
+    return files
+
+
 def read_bundle(root):
     files = {}
     for folder, extension in [("guide", ".md"), ("diagrams", ".svg"), ("data", ".json")]:
-        directory = root / folder
-        if directory.resolve() != directory:
-            raise ValueError(f"{folder}: linked directory")
-        for path in sorted(directory.iterdir()):
-            label = f"{folder}/{path.name}"
-            scan(label, folder)
-            if (path.resolve() != path or not path.is_file() or path.suffix != extension
-                    or (folder == "data" and path.name != "project-map.json")):
-                raise ValueError(f"{label}: unexpected or linked file")
-            text = path.read_text(encoding="utf-8-sig")
-            scan(text, label)
-            files[label] = text
+        files.update(read_folder(root, folder, extension))
     for required in ("data/project-map.json", "diagrams/architecture.svg"):
         if required not in files:
             raise ValueError(f"missing {required}")
     return files
 
 
-def source_path(repo, name):
+def check_rel_path(name):
     if (any(part in {"", ".", ".."} for part in name.removesuffix("/").split("/"))
             or "\\" in name or ":" in name or Path(name).is_absolute()):
         raise ValueError(f"{name}: expected repository-relative path")
+
+
+def matches_path(path, pattern):
+    """Only a trailing slash grants ownership of descendants."""
+    return path == pattern or (pattern.endswith("/") and path.startswith(pattern))
+
+
+def source_path(repo, name):
+    check_rel_path(name)
     path = (repo / name).resolve()
     if not path.is_relative_to(repo) or not (path.is_dir() if name.endswith("/") else path.is_file()):
         raise ValueError(f"{name}: missing, wrong kind or outside repository")
     return path
+
+
+# Blank comments and literals without moving declaration lines or closing a type early.
+QUOTED = r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*' '''
+GD_MASK = re.compile(r"""#[^\n]*|(?P<q>"{3}|'{3})(?:\\.|(?!(?P=q)).)*?(?P=q)|""" + QUOTED.strip(), re.S)
+CS_MASK = re.compile(r'(?m:^[ \t]*#[^\n]*)|//[^\n]*|/\*.*?\*/|(?P<raw>"{3,})(?!").*?(?:(?P=raw)|\Z)|@\$?"(?:""|[^"])*"|' + QUOTED.strip(), re.S)
+
+
+def masked(pattern, text):
+    def blank_literal(match):
+        delimiter = match.groupdict().get("raw")
+        if delimiter and not match[0][len(delimiter):].endswith(delimiter):
+            raise ValueError("unclosed C# raw string, unreliable type scope")
+        blank = re.sub(r"[^\n]", " ", match[0])
+        # A literal alone can complete a backslash continuation. A comment cannot.
+        if pattern is GD_MASK and not match[0].startswith("#"):
+            return "0" + blank[1:]
+        return blank
+
+    return pattern.sub(blank_literal, text)
+
+
+def gd_declarations(text):
+    lines = masked(GD_MASK, text).expandtabs(4).splitlines()
+    outer = next((m[1] for line in lines if (m := re.match(r"class_name\s+(\w+)", line))), "")
+    stack = []
+    depth = 0
+    continued = False
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        # A named lambda inside an argument list remains an expression even
+        # when a continuation line is aligned with the surrounding class.
+        in_expression = depth > 0 or continued
+        depth += sum(line.count(c) for c in "([{") - sum(line.count(c) for c in ")]}")
+        continued = line.rstrip().endswith("\\")
+        if depth < 0:
+            raise ValueError("unbalanced GDScript expression")
+        if in_expression:
+            continue
+        indent = len(line) - len(line.lstrip())
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        if stack:
+            header, owner, body = stack[-1]
+            if body is None:
+                stack[-1] = (header, owner, indent)
+            elif indent != body:
+                continue
+        elif indent:
+            continue
+        else:
+            owner = outer
+        if match := re.match(r"\s*class_name\s+(\w+)", line):
+            yield number, "", match[1]
+        elif match := re.match(r"\s*class\s+(\w+)(?:\s+extends\s+[^:]+)?\s*:", line):
+            yield number, owner, match[1]
+            stack.append((indent, match[1], None))
+        elif match := re.match(r"\s*(?:static\s+)?func\s+(\w+)\s*\(", line):
+            yield number, owner, match[1]
+    if depth or continued:
+        raise ValueError("unclosed GDScript expression")
+
+
+CS_MODIFIER = (r"(?:public|private|protected|internal|static|async|override|virtual|abstract|sealed|"
+               r"partial|extern|unsafe|new|readonly|ref|file)")
+CS_PREFIX = rf"(?:{CS_MODIFIER}\s+)*"
+CS_TYPE = re.compile(CS_PREFIX + r"(?:record\s+)?(?:class|struct|interface)\s+(\w+)")
+CS_METHOD = re.compile(
+    CS_PREFIX + rf"(?!{CS_MODIFIER}\b)"
+    r"(?!return\b|throw\b|new\b|await\b|yield\b|delegate\b)"
+    r"(?:[\w.]+(?:<[^;{}=]+?>)?|(?P<tuple>\([^;{}=]+?\)))[\[\]?]*(?:\s+|(?<=[>)?\]]))(?P<name>\w+)(?:<[^()]+>)?\s*\("
+)
+
+
+def tuple_return(value):
+    """Require a separator in the outer tuple, not in a cast's generic arguments."""
+    depth = 0
+    comma = False
+    for token in value[1:-1]:
+        if token in "(<[":
+            depth += 1
+        elif token in ")>]":
+            depth -= 1
+            if depth < 0:
+                return False
+        elif token == "," and depth == 0:
+            comma = True
+    return comma and depth == 0
+
+
+def without_attributes(text):
+    """Blank leading C# attributes before splitting scopes, including array arguments."""
+    depth = 0
+    start = True
+    result = []
+    for char in text:
+        if char == "[" and (start or depth):
+            depth += 1
+        if depth:
+            if char == "]":
+                depth -= 1
+            result.append("\n" if char == "\n" else " ")
+        else:
+            result.append(char)
+            if not char.isspace():
+                start = char in "{};"
+    if depth:
+        raise ValueError("unclosed C# attribute, unreliable type scope")
+    return "".join(result)
+
+
+def cs_declarations(text):
+    # Only inspect direct type members. A method body pushes an unnamed scope.
+    scopes = []
+    pending = None
+    expression_depth = None
+    clean = masked(CS_MASK, text)
+    if "/*" in clean:
+        raise ValueError("unclosed C# comment, unreliable type scope")
+    for number, line in enumerate(without_attributes(clean).splitlines(), 1):
+        for part in re.split(r"([{};])", line):
+            if part == "{":
+                scopes.append(pending)
+                pending = None
+            elif part == "}":
+                if not scopes:
+                    raise ValueError("unbalanced C# type scope")
+                scopes.pop()
+                if expression_depth is not None and len(scopes) < expression_depth:
+                    expression_depth = None
+            elif part == ";":
+                pending = None
+                if expression_depth == len(scopes):
+                    expression_depth = None
+            elif part.strip():
+                owner = scopes[-1] if scopes else None
+                if expression_depth is not None:
+                    continue
+                if owner and "=>" in part:
+                    expression_depth = len(scopes)
+                if match := CS_TYPE.match(part.strip()):
+                    pending = match[1]
+                    yield number, owner, pending
+                elif owner and (match := CS_METHOD.match(part.strip())):
+                    if not match["tuple"] or tuple_return(match["tuple"]):
+                        yield number, owner, match["name"]
+    if scopes or pending:
+        raise ValueError("unbalanced C# type scope")
+
+
+DECLARATIONS = {".gd": gd_declarations, ".cs": cs_declarations}
 
 
 def locate(path, node):
@@ -108,6 +275,18 @@ def locate(path, node):
                 if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
                 and n.name == symbol
                 and (not anchor or anchor in "\n".join(lines[n.lineno - 1:n.end_lineno]))]
+    elif path.suffix.lower() in DECLARATIONS:
+        text = path.read_text(encoding="utf-8-sig")
+        lines = text.splitlines()
+        if not re.fullmatch(r"(?:\w+\.)?\w+", symbol):
+            raise ValueError(f"{label}: expected a declaration name or Type.Member")
+        owner, _, name = symbol.rpartition(".")
+        candidates = [(i, kind or "<file>") for i, kind, member in DECLARATIONS[path.suffix.lower()](text)
+                      if name == member and (not owner or owner == kind) and anchor in lines[i - 1]]
+        if len(candidates) != 1:
+            raise ValueError(f"{label}: {symbol}: {len(candidates)} matches (line, type) {candidates}; "
+                             "use Type.Member or a same-line anchor on a declaration")
+        hits = [candidates[0][0]]
     else:
         exact = re.compile(r"(?<!\w)" + re.escape(symbol) + r"(?!\w)")
         hits = [i for i, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1)
@@ -115,12 +294,17 @@ def locate(path, node):
     if len(hits) != 1:
         raise ValueError(f"{label}: {symbol}: {len(hits)} matches, expected 1 (lines {hits[:10]})")
     print(f"{label}:{hits[0]} {symbol}")
+    return hits[0]
+
+
+def git_cmd(repo):
+    return ["git", "--no-optional-locks", "--literal-pathspecs", "-C", str(repo)]
 
 
 def check_version(repo, facts):
     if "commit_sha" not in facts:
         return
-    git = ["git", "--no-optional-locks", "--literal-pathspecs", "-C", str(repo)]
+    git = git_cmd(repo)
     try:
         head = subprocess.check_output(git + ["rev-parse", "--verify", "HEAD"],
                                        stderr=subprocess.DEVNULL).decode("ascii").strip()
@@ -159,11 +343,15 @@ def check_excerpt(repo, name, snippet, location):
         raise ValueError(f"{location}: excerpt does not match {name} after removing whitespace")
 
 
-def validate(root, repo):
-    """Check the project map, source locations and offline links without writing files."""
-    files = read_bundle(root.resolve())
+def read_project_map(root, files=None):
+    label = "data/project-map.json"
+    path = root.resolve() / label
+    if path.resolve() != path:
+        raise ValueError(f"{label}: linked file")
+    text = files[label] if files is not None else path.read_text(encoding="utf-8-sig")
+    scan(text, label)
     try:
-        project = json.loads(files["data/project-map.json"])
+        project = json.loads(text)
     except json.JSONDecodeError as error:
         raise ValueError(f"data/project-map.json: {error}") from error
     # Scan decoded strings too, including JSON Unicode escapes.
@@ -173,6 +361,30 @@ def validate(root, repo):
     if (any("needs-unassisted-retest" in b for b in learning["blockers"])
             and learning["levels"]["L6"] != "review"):
         raise ValueError("learning.levels.L6 must be review while needs-unassisted-retest is open")
+    for module in project["facts"]["modules"]:
+        for name in module["paths"]:
+            check_rel_path(name)
+    for flow in project["facts"]["flows"]:
+        for node in flow["nodes"]:
+            check_rel_path(node["relative_path"])
+    return project
+
+
+def check_test_targets(project, chapters):
+    facts = project["facts"]
+    flows = {flow["id"] for flow in facts["flows"]}
+    for key, target in facts.get("test_targets", {}).items():
+        if key not in project["learning"]["self_tests"] or not target:
+            raise ValueError(f"test_targets: unknown test or empty target for {key}")
+        if set(target.get("chapters", [])) - chapters or set(target.get("flows", [])) - flows:
+            raise ValueError(f"test_targets: unknown chapter or flow for {key}")
+
+
+def validate(root, repo):
+    """Check the project map, source locations and offline links without writing files."""
+    files = read_bundle(root.resolve())
+    project = read_project_map(root, files)
+    check_test_targets(project, {Path(k).stem for k in files if k.startswith("guide/")})
     repo = repo.resolve()
     facts = project["facts"]
     modules = {}
@@ -197,7 +409,7 @@ def validate(root, repo):
             if not path.is_file():
                 raise ValueError(f"{path}: expected source file")
             owned = modules[node["module"]]["paths"]
-            if not any(relative == p or (p.endswith("/") and relative.startswith(p)) for p in owned):
+            if not any(matches_path(relative, p) for p in owned):
                 raise ValueError(f"{relative}: not covered by module {node['module']} paths")
             locate(path, node)
     targets = {name: module["chapter"] for name, module in modules.items()}
@@ -209,11 +421,45 @@ def validate(root, repo):
     return project, nav, body
 
 
+def validate_quick(root, repo):
+    """Check only the Quick README and its repository-relative entry list."""
+    path = root.resolve() / "README.md"
+    if path.resolve() != path or not path.is_file():
+        raise ValueError("missing or linked README.md")
+    text = path.read_text(encoding="utf-8-sig")
+    scan(text, "README.md")
+    repo = repo.resolve()
+    found = active = fenced = False
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if line.startswith("```") and not active:
+            fenced = not fenced
+        if fenced or not line:
+            continue
+        if re.match(r"^#{1,6}\s", line):
+            active = line == "## 入口"
+        elif active:
+            match = re.fullmatch(r"[-*]\s+`([^`]+)`", line)
+            if not match:
+                raise ValueError(f"README.md:{number}: expected - `relative/path` in 入口")
+            entry = match[1]
+            resolved = source_path(repo, entry)
+            scan(resolved.relative_to(repo).as_posix(), "README.md")
+            found = True
+    if not found:
+        raise ValueError("README.md: missing or empty ## 入口")
+    print("Quick README.md OK")
+
+
 def cli(action):
     parser = argparse.ArgumentParser(description=action.__doc__)
     parser.add_argument("bundle", type=Path, help="directory containing guide, diagrams and data")
     parser.add_argument("--repo", required=True, type=Path, help="source repository root")
+    if action is validate:
+        parser.add_argument("--quick", action="store_true", help="check only Quick README.md")
     args = parser.parse_args()
+    if getattr(args, "quick", False):
+        action = validate_quick
     try:
         action(args.bundle, args.repo)
     except (ValueError, OSError, SyntaxError, RecursionError) as error:

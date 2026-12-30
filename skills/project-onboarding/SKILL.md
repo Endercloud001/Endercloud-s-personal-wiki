@@ -1,6 +1,6 @@
 ---
 name: project-onboarding
-description: 点名 local/project-onboarding，带着二次开发问题读陌生项目，生成可离线自学的 Standard 源码导读，或从已有章节和卡点续讲。单次查符号无需启动全套流程。
+description: 点名 local/project-onboarding，带着二次开发问题读陌生项目，生成 Quick 入口说明、可离线自学的 Standard 源码导读，或从已有章节和卡点续讲。单次查符号无需启动全套流程。
 ---
 
 # 从最小用例读到独立推演
@@ -25,7 +25,7 @@ L5 要能分辨设计记录和推断，L6 要能独立追踪陌生路径，推�
 
 - **全量继续**，按体检单进入④。
 - **聚焦单个子系统**，重排候选路径，只保留该系统及必要的跨模块关系。
-- **降为 Quick**，跳过④⑤，复用最小用例与简图，手工交付 L1–L3 的 README。脚本只处理 Standard。
+- **降为 Quick**，跳过④⑤，复用最小用例与简图，按下方 Quick 约定交付 L1–L3 的 README。
 
 ④ **追踪行为。** 按[行为清单](references/behavior-tracing.md)追踪 3–5 条代表路径。区分注册、触发和接收，标出状态写入、失败分支、断点和可观察结果。
 
@@ -36,6 +36,12 @@ L5 要能分辨设计记录和推断，L6 要能独立追踪陌生路径，推�
 ⑦ **写材料。** 正文只写 Markdown。按下方约定生成图和索引。记录实际使用的工具，把运行范围和未验证项写在首章。
 
 ⑧ **验收。** 运行两个脚本，回读原文件核对箭头、调用顺序和证据。定位失败回④，打包失败回⑦。单独离线打开 HTML，检查章节和进度、架构跳转、源码和答案折叠、术语跳转。报告实际执行结果与未验证项。
+
+## Quick 输入和命令
+
+选择 Quick 后，按 [Quick 模板](templates/quick-readme.md) 写 `README.md`，替换示例路径。在固定的 `## 入口` 小节，每行用一个列表项和一对反引号列出一个源码相对路径。只交付 README，无需索引和离线页。
+
+从 Home Repo 运行 `python skills/project-onboarding/scripts/validate_map.py $bundle --repo $repo --quick`，将 `$bundle` 指向材料目录，`$repo` 指向源码根目录。脚本只检查泄密、敏感路径与入口，运行结果和职责仍须回读核对。
 
 ## Standard 输入和命令
 
@@ -48,13 +54,19 @@ python skills/project-onboarding/scripts/validate_map.py $bundle --repo $repo
 python skills/project-onboarding/scripts/build_site.py $bundle --repo $repo
 ```
 
-- `data/project-map.json` 遵循[索引结构](templates/project-map.schema.json)。用 `facts.commit_sha` 或 `facts.snapshot` 标版本。模块 paths 用相对路径，目录以 / 结尾。节点的 symbol 用 Python 函数或类的短名，重名用定义内的 anchor 片段区分。其他语言精确匹配单词，anchor 必须同一行。行号只看校验输出。
+- `data/project-map.json` 遵循[索引结构](templates/project-map.schema.json)。用 `facts.commit_sha` 或 `facts.snapshot` 标版本。模块 paths 用相对路径，目录以 / 结尾。节点的 symbol 用 Python 函数或类的短名，重名用定义内的 anchor 片段区分。`.gd` 支持 class_name、缩进内部类和普通或静态 func，`.cs` 支持类、结构体、接口和常见单行方法声明（含表达式体）。可用 `类型.方法` 或声明同行的 `anchor` 消歧。复杂语法或范围不明时回读定义，不能用调用行代替。其他语言精确匹配单词，anchor 必须同一行。行号只看校验输出。
 - `guide/01-start.md` 等按文件名排序。文件名主干即 chapter，用英文字母、数字、短横线和下划线，避免连续两个短横线。用 `## 节点 {#node}` 定义术语，用 `[节点](02-flow.md#node)` 或 `[流程](02-flow.md)` 跳转。
-- [正文渲染器](scripts/guide.py)支持一至六级 `#` 标题、单行段落、单层有序或无序列表、双星号粗体、行内代码和三反引号代码块。表格和原生 HTML 只显示为文本。链接仅指向本地章节或术语。
+- [正文渲染器](scripts/guide.py)支持一至六级 `#` 标题、单行段落、单层有序或无序列表、双星号粗体、行内代码和三反引号代码块。支持连续一级 `>` 引用和单行表头表格，分隔行每列用至少三个短横线。单元格内的竖线写成 `\|` 或放入行内代码。原生 HTML 只显示为文本。链接仅指向本地章节或术语。
 - 三反引号后写 `answer` 折叠并换行显示答案。源码逐字摘录写 `python source=src/main.py`，路径相对源码根目录，含空格用双引号。校验器去除两边全部空白后精确匹配连续子串，仍需人工核对缩进和字符串中的空格。删改、拼接或伪代码写 `python example`，页面标「示意片段」，跳过逐字匹配。旧版无标记代码块显示未逐字核对。
-- 直接输出 `diagrams/architecture.svg`，每个模块恰好一个 `<g id="模块ID">`，构建时按索引生成链接。其他图也用静态 SVG。用 viewBox、基础形状、文本及直接的 fill、stroke 属性，省去 style、脚本、外链、defs 和 marker。完整白名单见渲染器的 SVG_TAGS 和 SVG_ATTRS。
+- 直接输出 `diagrams/architecture.svg`，每个模块恰好一个 `<g id="模块ID">`，构建时按索引生成链接。其他图也用静态 SVG。原图正文字号建议 ≥ 14px，窄屏可切到原尺寸横向平移。用 viewBox、基础形状、文本及直接的 fill、stroke 属性，省去 style、脚本、外链、defs 和 marker。完整白名单见渲染器的 SVG_TAGS 和 SVG_ATTRS。
 - 每张图最多引用一次，单独一行写 `![模块](../diagrams/architecture.svg)`，未引用的图置于章前。guide、diagrams、data 只放章节 Markdown、静态 SVG 和 project-map.json。可选的 Mermaid 图源放在同级 `sources/`，构建器不会转换 `.mmd`。
 - 在 `facts.verification_scope` 写明「真实运行」「离线模拟」或混合范围，静态分析可省略。只给走过的分支标 `runtime-verified`。[首页](templates/reader.html)按路径引用计数，同一符号在不同路径分别取证。未运行的分支在对应章节设标题锚点，如 `## 自动重试 {#retry}`，在 `facts.flows[]` 填 `"label": "自动重试", "anchor": "retry"`，缺省显示路径 ID 并跳到章首。命中密钥或敏感路径时先移除泄露内容，再构建。
+
+## 版本变化时
+
+先运行 `python skills/project-onboarding/scripts/diff_map.py $bundle --repo $repo`。默认比较索引提交与 HEAD，可追加 `--to <rev> --json`。按模块、章节、直接命中的节点和仅模块关联的路径回读源码，补查新增文件。可用 `facts.test_targets` 把已有自测 ID 映射到 `{"chapters":["01-start"],"flows":["run"]}`，至少填一组。未映射的题目由导师确认归属。
+
+清单只读。旧快照的未提交内容无法从提交差异恢复，另核对当前工作区。基线不可达时重新确认版本。复查章节、摘录、证据和自测后由导师统一更新索引，再校验和构建。版本不符时先解释差异，不能沿用旧成绩。
 
 ## 模式 C · 自学与按问题带读
 

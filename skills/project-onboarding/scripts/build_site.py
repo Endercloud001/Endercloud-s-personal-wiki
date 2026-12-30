@@ -30,22 +30,30 @@ def verification_badges(facts):
     else:
         status = "static-only"
         count = f"{total} / {total} 条路径引用未经运行验证"
-    badges = f"<b>{status}</b><b>{count}</b>"
+    badges = f'<span class="badge"><code>{status}</code></span><span class="badge">{count}</span>'
     if links:
-        badges += '<div><b class="warn">' + " ｜ ".join(links) + "</b></div>"
+        badges += '<div><span class="badge badge-warn">' + " ｜ ".join(links) + "</span></div>"
     return status, badges
 
 
 def learning_summary(learning):
     chapter = learning["chapter"]
-    levels = " · ".join(f"L{i} {learning['levels'][f'L{i}']}" for i in range(1, 7))
-    parts = [f'<a href="#{chapter}">上次续读 {chapter}</a> ｜ <small>{levels}</small>']
-    for blocker in learning["blockers"]:
-        parts.append(f"<div>当前卡点 · {escape(blocker)}</div>")
+    levels = "".join(f"<span>L{i} {learning['levels'][f'L{i}']}</span>" for i in range(1, 7))
+    parts = [f'<div class="learning-card"><a href="#{chapter}">上次续读 {chapter}</a>']
+    for index, blocker in enumerate(learning["blockers"] or ["暂无卡点"], 1):
+        suffix = f" · 卡点 {index}" if len(learning["blockers"]) > 1 else ""
+        parts.append(f'<button type="button" class="copy" data-chapter="{chapter}" '
+                     f'data-blocker="{escape(blocker, quote=True)}">复制带读提示{suffix}</button>')
+    parts.append(f'<div class="levels">{levels}</div>')
+    if learning["blockers"]:
+        parts.append("<ul>")
+        for blocker in learning["blockers"]:
+            parts.append(f"<li>当前卡点 · {escape(blocker)}</li>")
+        parts.append("</ul>")
     reviews = [escape(k) for k, v in learning["self_tests"].items() if v == "review"]
     if reviews:
         parts.append("<div>待复核自测 · " + "、".join(reviews) + "</div>")
-    return "".join(parts)
+    return "".join(parts) + "</div>"
 
 
 def is_locked(error):
@@ -83,6 +91,8 @@ def build(root, repo):
     status, badges = verification_badges(facts)
     version = " · ".join(facts[k] for k in ("commit_sha", "snapshot") if k in facts)
     fields = {
+        "project": escape(root.resolve().name, quote=True),
+        "tier": escape(facts["tier"]),
         "title": escape(facts["goal"]), "version": escape(version),
         "learning": learning_summary(learning),
         "nav": nav, "body": body, "badges": badges,

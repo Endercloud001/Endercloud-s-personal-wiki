@@ -15,6 +15,16 @@
         "verification_scope": {"$ref": "#/$defs/text"},
         "modules": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/module"}},
         "flows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/flow"}},
+        "test_targets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "chapters": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+              "flows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}}
+            }
+          }
+        },
         "unknowns": {"type": "array", "items": {"$ref": "#/$defs/text"}}
       }
     },
