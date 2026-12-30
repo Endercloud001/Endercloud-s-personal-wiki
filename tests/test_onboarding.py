@@ -1,9 +1,12 @@
 """CLI smoke tests. The sample project is never imported or executed."""
 
+import hashlib
 import json
 import os
+import re
+import math
 from contextlib import redirect_stderr, redirect_stdout
-from html import escape
+from html import unescape
 from html.parser import HTMLParser
 from io import StringIO
 from pathlib import Path
@@ -17,7 +20,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/project-onboarding/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import build_site
-from validate_map import cli
+from validate_map import cli, SCHEMA, check_shape, locate
 sys.path.pop(0)
 
 
@@ -98,11 +101,11 @@ class TestOnboarding(unittest.TestCase):
         self.map = self.root / "data/project-map.json"
         self.svg = self.root / "diagrams/architecture.svg"
 
-    def run_cli(self, script="validate_map", error=None, repo=None):
+    def run_cli(self, script="validate_map", error=None, repo=None, options=()):
         previous = self.index.read_bytes() if self.index.exists() else None
         result = subprocess.run(
-            [sys.executable, "-X", "utf8", SCRIPTS / f"{script}.py", self.root,
-             "--repo", repo or self.root / "src"], capture_output=True, encoding="utf-8")
+            [sys.executable, "-B", "-X", "utf8", SCRIPTS / f"{script}.py", self.root,
+             "--repo", repo or self.root / "src", *options], capture_output=True, encoding="utf-8")
         if error:
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(error, result.stderr)
@@ -244,47 +247,161 @@ class TestOnboarding(unittest.TestCase):
             self.assertIn("locked", errors.getvalue())
             self.assertEqual(self.index.read_text(), "old")
 
-    def test_open_answers_fit_in_browser(self):
-        browser = next((exe for exe in (
-            os.environ.get("CHROME_BIN"), shutil.which("chromium"), shutil.which("google-chrome"),
+    def missing(self, reason):
+        if os.getenv("ONBOARDING_STRICT_TESTS") == "1":
+            self.fail("[FAIL:STRICT_SKIP_BLOCKED] " + reason)
+        self.skipTest(reason)
+
+    def browser(self):
+        override = os.getenv("CHROME_BIN")
+        if override:
+            if not Path(override).is_file() or not os.access(override, os.X_OK):
+                self.fail("[FAIL:BROWSER_ENV_INVALID] CHROME_BIN")
+            return override
+        for name in ("msedge", "chromium", "chromium-browser", "google-chrome"):
+            if path := shutil.which(name):
+                return path
+        for path in (
+            "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
             "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
             "C:/Program Files/Google/Chrome/Application/chrome.exe",
-        ) if exe and Path(exe).is_file()), None)
-        if not browser:
-            self.skipTest("set CHROME_BIN to a local Chromium browser")
+            "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ):
+            if Path(path).is_file():
+                return path
+        self.missing("set CHROME_BIN to a local Chromium browser")
+
+    def launch(self, probe):
+        try:
+            timeout = float(os.getenv("ONBOARDING_BROWSER_TIMEOUT", "45"))
+            if not math.isfinite(timeout) or timeout <= 0:
+                raise ValueError
+        except ValueError:
+            self.fail("[FAIL:CONFIG_INVALID] ONBOARDING_BROWSER_TIMEOUT")
+        args = [self.browser(), "--headless", "--dump-dom", "--no-first-run",
+                "--disable-background-networking", "--disable-sync", "--allow-file-access-from-files", "--virtual-time-budget=3000",
+                "--host-resolver-rules=MAP * ~NOTFOUND", f"--user-data-dir={self.root / 'profile'}"]
+        if sys.platform == "linux" and os.getenv("ONBOARDING_CHROME_NO_SANDBOX") == "1":
+            print("WARNING: --no-sandbox for isolated Linux containers only", file=sys.stderr)
+            args.append("--no-sandbox")
+        try:
+            result = subprocess.run([*args, probe.as_uri()], capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            self.fail("[FAIL:BROWSER_TIMEOUT]")
+        except OSError as exc:
+            self.fail(f"[FAIL:BROWSER_LAUNCH_FAILED] {exc}")
+        if result.returncode:
+            self.fail(f"[FAIL:BROWSER_LAUNCH_FAILED] {result.stderr[-500:]}")
+        match = re.search(rb'<pre id="__probe_result__">([^<]+)</pre>', result.stdout)
+        if not match:
+            self.fail("[FAIL:BROWSER_PROBE_INCOMPLETE]")
+        return json.loads(unescape(match[1].decode("utf-8")))
+
+    def probe(self, checks):
+        html = self.index.read_text(encoding="utf-8")
+        hook = """<script>
+window.errors = [];
+for (const type of ['error','unhandledrejection','securitypolicyviolation'])
+  addEventListener(type,e=>errors.push(type+': '+(e.message||e.reason||e.violatedDirective)));
+</script>"""
+        (self.root / "instrumented.html").write_text(html.replace("<head>", "<head>" + hook, 1),
+                                                       encoding="utf-8")
+        frames = "".join(f'<iframe width="{w}" height="{h}" src="instrumented.html"></iframe>'
+                         for w, h in [(390, 844), (1024, 768), (1440, 900)])
+        probe = self.root / "probe.html"
+        probe.write_text('<meta charset="utf-8">' + frames + """
+<pre id="__probe_result__"></pre>
+<script>
+onload = async () => {
+  const results = [];
+  for (const frame of document.querySelectorAll("iframe")) {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    const one = s => doc.querySelector(s), all = s => [...doc.querySelectorAll(s)];
+    const style = e => win.getComputedStyle(e);
+    const check = (ok, why) => { if (!ok) throw Error(why); };
+    const tick = () => new Promise(resolve=>setTimeout(resolve, 30));
+    try {
+      check(win.innerWidth == frame.width && win.innerHeight == frame.height, 'viewport');
+      """ + checks + """
+      await tick();
+      check(!win.performance.getEntriesByType('resource').length, 'resource request');
+    } catch(e) { win.errors.push(String(e)); }
+    results.push([win.innerWidth, win.errors]);
+  }
+  document.getElementById('__probe_result__').textContent = JSON.stringify(results);
+};
+</script>""", encoding="utf-8")
+        self.assertEqual(self.launch(probe), [[390, []], [1024, []], [1440, []]])
+
+    def test_gate_errors(self):
+        with patch.dict(os.environ, CHROME_BIN=str(self.root / "absent")):
+            with self.assertRaisesRegex(AssertionError, "BROWSER_ENV_INVALID"):
+                self.browser()
+        with patch.dict(os.environ, ONBOARDING_STRICT_TESTS="1"):
+            with self.assertRaisesRegex(AssertionError, "STRICT_SKIP_BLOCKED"):
+                self.missing("dependency")
+            with patch("shutil.which", return_value=None), patch.object(Path, "is_file", return_value=False), \
+                    patch.dict(os.environ, CHROME_BIN=""):
+                for dependency in (self.git, self.browser):
+                    with self.assertRaisesRegex(AssertionError, "STRICT_SKIP_BLOCKED"):
+                        dependency()
+        with patch.dict(os.environ, ONBOARDING_BROWSER_TIMEOUT="0"):
+            with self.assertRaisesRegex(AssertionError, "CONFIG_INVALID"):
+                self.launch(self.index)
+        with patch.object(self, "browser", return_value="chrome"), patch("subprocess.run") as run, \
+                patch.dict(os.environ, ONBOARDING_CHROME_NO_SANDBOX="0", ONBOARDING_BROWSER_TIMEOUT="45"):
+            run.side_effect = subprocess.TimeoutExpired("chrome", 45)
+            with self.assertRaisesRegex(AssertionError, "BROWSER_TIMEOUT"):
+                self.launch(self.index)
+            self.assertNotIn("--no-sandbox", run.call_args.args[0])
+            run.side_effect = None
+            run.return_value = subprocess.CompletedProcess([], 1, b"", b"failed")
+            with self.assertRaisesRegex(AssertionError, "BROWSER_LAUNCH_FAILED"):
+                self.launch(self.index)
+            run.return_value.returncode = 0
+            with patch.object(sys, "platform", "linux"), redirect_stderr(StringIO()) as err, \
+                    patch.dict(os.environ, ONBOARDING_CHROME_NO_SANDBOX="1"):
+                with self.assertRaisesRegex(AssertionError, "BROWSER_PROBE_INCOMPLETE"):
+                    self.launch(self.index)
+                self.assertIn("--no-sandbox", run.call_args.args[0])
+                self.assertIn("--no-sandbox", err.getvalue())
+
+    def test_teaching_guards(self):
+        skill = (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf-8")
+        gate = skill[skill.index("③ **"):skill.index("④ **")]
+        for phrase in ("Scope Gate", "暂停并等待选择", "等用户明确选择", "全量继续", "聚焦单个子系统", "降为 Quick"):
+            self.assertIn(phrase, gate)
+        self.assertNotRegex(skill, r"自动跳过|默认.{0,8}④|无需等待")
+        for phrase in ("L6 独立复测", "needs-unassisted-retest", "翻页和展开答案", "不能证明已通过", "可证伪"):
+            self.assertIn(phrase, skill)
+        for level in ("L4", "L5", "L6"):
+            with self.assertRaisesRegex(ValueError, level):
+                self.project["learning"]["levels"][level] = "skipped"
+                check_shape(self.project, SCHEMA)
+            self.project["learning"]["levels"][level] = "pending"
+        self.project["learning"]["blockers"] = ["needs-unassisted-retest"]
+        for state in ("passed", "pending", "read", "failed", "review"):
+            self.project["learning"]["levels"]["L6"] = state
+            self.save()
+            self.run_cli(error=None if state == "review" else "needs-unassisted-retest")
+        template = (SCRIPTS.parent / "templates/reader.html").read_text(encoding="utf-8")
+        self.assertIn("""content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" """.strip(), template)
+        self.assertNotRegex(template, r"fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|indexedDB|showSaveFilePicker|createWritable")
+
+    def test_open_answers_fit_in_browser(self):
         page = self.root / "guide/02-flow.md"
         with page.open("a", encoding="utf-8") as f:
             f.write("\n```answer\n" + "X" * 300 + "\n```\n")
         self.run_cli("build_site")
-        # Separate frames give exact viewport widths even with a desktop minimum window size.
-        src = escape(self.index.read_text(encoding="utf-8"))
-        frames = "".join(f'<iframe width="{w}" srcdoc="{src}"></iframe>' for w in (390, 1024, 1440))
-        probe = self.root / "probe.html"
-        probe.write_text('<meta charset="utf-8">' + frames + """
-<script>
-onload = () => {
-  for (const frame of document.querySelectorAll("iframe")) {
-    const doc = frame.contentDocument;
-    const folds = [...doc.querySelectorAll("details")];
-    folds.forEach(d => d.open = true);
-    const answers = folds.filter(d => d.querySelector("summary").textContent === "核对答案");
-    if (answers.length !== 2 || answers.some(d => {
-      const p = d.querySelector("pre");
-      return !p.clientWidth || p.scrollWidth > p.clientWidth;
-    })) return;
-    const code = doc.querySelector("pre");
-    if (doc.defaultView.getComputedStyle(code).whiteSpace !== "pre") return;
-  }
-  document.body.dataset.fit = "yes";
-};
-</script>""", encoding="utf-8")
-        result = subprocess.run([browser, "--headless", "--dump-dom", "--no-first-run",
-                                 "--disable-background-networking", "--disable-sync",
-                                 "--host-resolver-rules=MAP * ~NOTFOUND",
-                                 f"--user-data-dir={self.root / 'profile'}", probe.as_uri()],
-                                capture_output=True, timeout=45)
-        self.assertEqual(result.returncode, 0, result.stderr[-500:])
-        self.assertTrue(b'<body data-fit="yes">' in result.stdout, "open answers overflow or source wraps")
+        self.probe("""
+        all('details').forEach(d=>d.open=true);
+        const answers = all('.answer pre');
+        check(answers.length===2 && answers.every(p=>p.clientWidth && p.scrollWidth<=p.clientWidth), 'answers');
+        check(style(one('pre')).whiteSpace==='pre', 'source');
+        """)
 
     def test_learning_snapshot_and_escaped_content(self):
         self.facts["goal"] = "<script>alert(0)</script> {{body}}"
@@ -305,22 +422,28 @@ onload = () => {
         self.assertIn("runtime-verified", self.run_cli("build_site"))
         self.assertIn("真实运行覆盖 2/2 条路径引用", self.index.read_text(encoding="utf-8"))
 
-    @unittest.skipUnless(shutil.which("git") and (SCRIPTS.parents[2] / ".git").exists(), "needs Git checkout")
+    def git(self, *args):
+        if not shutil.which("git"):
+            self.missing("git")
+        return subprocess.check_output([
+            "git", "-C", self.root / "src", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+            "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", "-c", "core.quotepath=false",
+            "-c", "core.hooksPath=unused-hooks", *args], encoding="utf-8").strip()
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-qm", "fixture")
+        return self.git("rev-parse", "HEAD")
+
     def test_commit_checked_against_checkout(self):
-        repo = self.root / "checkout"
-        subprocess.run(["git", "clone", "--quiet", "--local", "--shared", "--no-checkout",
-                        SCRIPTS.parents[2], repo], check=True)
-        subprocess.run(["git", "-C", repo, "restore", "--source=HEAD", "--staged", "--worktree",
-                        "--", "tools/pocketflow/main.py", "tools/pocketflow/flow.py"], check=True)
-        head = subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"], text=True).strip()
+        repo = self.root / "src"
+        self.git("init", "-q")
+        head = self.commit()
         self.facts["commit_sha"] = head[:12]
         self.facts.pop("snapshot")
-        for module, node in zip(self.facts["modules"], self.facts["flows"][0]["nodes"]):
-            node["relative_path"] = "tools/pocketflow/" + node["relative_path"]
-            module["paths"] = [node["relative_path"]]
         self.save()
         self.assertIn("create_tutorial_flow", self.run_cli(repo=repo))
-        with (repo / "tools/pocketflow/main.py").open("a", encoding="utf-8") as source:
+        with (repo / "main.py").open("a", encoding="utf-8") as source:
             source.write("\n# local change\n")
         self.run_cli(error="snapshot", repo=repo)
         self.facts["snapshot"] = "local-edit"
@@ -421,3 +544,194 @@ onload = () => {
                 self.save()
                 self.run_cli(error=error)
                 obj[field] = original
+
+    def test_declarations(self):
+        for ext, source, expected, rejected in [
+            ("gd", """class_name Player
+# func Fake():
+var x = \"\"\"
+func Fake():
+\"\"\"
+class Inner:
+    static func Add(): pass
+func Add(): pass
+func run():
+    Add()
+    Add()
+    OnlyCall()
+""", {"Player": 1, "Inner": 6, "Inner.Add": 7, "Player.Add": 8, "run": 9},
+             ["Fake", "OnlyCall", "Missing.Add", "Add"]),
+            ("cs", """public class Outer
+{
+    public Outer() {} /* } public void Fake() {} */
+    string s = @"{
+    public void Fake() {}";
+    public struct Inner {
+        public static async Task<int> Add(int n) => Before.Add(n);
+        public int Add(string s) => 2;
+    }
+    public override void Add() { Before.Add(); Add(); OnlyCall(); }
+    public interface I { int Read(); }
+}
+""", {"Outer": 1, "Inner": 6, "Outer.Add": 10, "I.Read": 11, "Read": 11},
+             ["Fake", "OnlyCall", "Before.Add", "Inner.Add", "Missing.Read", "Add"]),
+        ]:
+            path = self.root / ("file." + ext)
+            path.write_text(source, encoding="utf-8")
+            node = {"relative_path": path.name}
+            with redirect_stdout(StringIO()):
+                for symbol, line in expected.items():
+                    self.assertEqual(locate(path, dict(node, symbol=symbol)), line)
+                for symbol in rejected:
+                    with self.assertRaisesRegex(ValueError, "same-line anchor"):
+                        locate(path, dict(node, symbol=symbol))
+                if ext == "cs":
+                    self.assertEqual(locate(path, dict(node, symbol="Inner.Add", anchor="string s")), 8)
+                    with self.assertRaisesRegex(ValueError, "7, 'Inner'.*8, 'Inner'"):
+                        locate(path, dict(node, symbol="Inner.Add"))
+                    path.write_text("class Outer { public void Add() {}", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "scope"):
+                        locate(path, dict(node, symbol="Outer.Add"))
+
+    def test_test_targets(self):
+        self.project["learning"]["self_tests"] = {"q": "read"}
+        for name, value in [("x", {"flows": ["run"]}), ("q", {}), ("q", {"flows": []}),
+                            ("q", {"flows": ["ghost"]}), ("q", {"chapters": ["missing"]})]:
+            self.facts["test_targets"] = {name: value}
+            self.save()
+            self.run_cli(error="test_targets")
+        self.facts["test_targets"] = {"q": {"chapters": ["02-flow"], "flows": ["run"]}}
+        self.save()
+        self.run_cli("build_site")
+
+    def test_quick_is_explicit(self):
+        self.run_cli()
+        self.svg.unlink()
+        self.run_cli(error="architecture.svg")
+        options = ("--quick",)
+        self.run_cli(options=options, error="README.md")
+        for folder in ("guide", "diagrams", "data"):
+            shutil.rmtree(self.root / folder)
+        page = self.root / "README.md"
+        template = (SCRIPTS.parent / "templates/quick-readme.md").read_text(encoding="utf-8")
+        page.write_text(template.replace("src/main.py", "main.py"), encoding="utf-8")
+        self.assertIn("Quick", self.run_cli(options=options))
+        self.run_cli(error="guide")
+        for text, error in [
+            ("# 开始\n- `main.py`", "入口"),
+            ("## 入口\n## 其他\n- `main.py`", "入口"),
+            ("```\n## 入口\n- `main.py`\n```", "入口"),
+            ("## 入口\n- `main.py`\n- `gone`", "gone"),
+            ("## 入口\n- `../README.md`", "repository-relative"),
+            ("## 入口\n- `main.py` `flow.py`", "relative/path"),
+            ("## 入口\n- `main.py`\n## 参数\nsk-" + "X" * 32, "possible secret"),
+            ("## 入口\n- `.env`", "sensitive path"),
+        ]:
+            with self.subTest(error=error):
+                page.write_text(text, encoding="utf-8")
+                self.run_cli(options=options, error=error)
+
+    def declaration(self, ext, source, name, anchor=""):
+        path = self.root / ("fixture." + ext)
+        path.write_text(source, encoding="utf-8")
+        with redirect_stdout(StringIO()):
+            return locate(path, dict(relative_path=path.name, symbol=name, anchor=anchor))
+
+    def test_rc1_raw_delimiter(self):
+        source = ('class Box {\n string s = """"\n """\n public void Fake() {}\n'
+                  ' """";\n public void Real() {}\n}')
+        with self.assertRaisesRegex(ValueError, "0 matches"):
+            self.declaration("cs", source, "Box.Fake")
+        self.assertEqual(self.declaration("cs", source, "Box.Real"), 6)
+        with self.assertRaises(ValueError):
+            self.declaration("cs", source.replace(' """";', ' """;'), "Box.Fake")
+
+    def test_rc1_lambda(self):
+        source = """class_name Player
+var handler = (
+    func Fake(): pass
+)
+func connect_signal():
+    signal_a.connect(
+        func Callback(): pass
+    )
+class Inner:
+    var items = [
+        func Nested(): pass
+    ]
+    static func Real(): pass
+func Real(): pass
+"""
+        for symbol in ("Player.Fake", "Player.Callback", "Inner.Nested", "Fake"):
+            with self.subTest(symbol=symbol), self.assertRaisesRegex(ValueError, "0 matches"):
+                self.declaration("gd", source, symbol)
+        self.assertEqual(self.declaration("gd", source, "Inner.Real"), 13)
+        self.assertEqual(self.declaration("gd", source, "Player.Real"), 14)
+
+    def test_rc1_constraints(self):
+        source = """class Box<T,U> where T : class where U : struct {
+    public void F<A,B>() where A : class where B : struct {}
+    class Inner<V> where V : class {
+        public void Run() {}
+    }
+}"""
+        with self.assertRaisesRegex(ValueError, "0 matches"):
+            self.declaration("cs", source, "where")
+        self.assertEqual(self.declaration("cs", source, "Box.F"), 2)
+        self.assertEqual(self.declaration("cs", source, "Inner.Run"), 4)
+
+    def test_rc1_tuple_overload(self):
+        source = """class Box {
+    public Box() {}
+    public int Read(int n) => n;
+    public (int x, int y) Read(string s) => (1,2);
+}"""
+        with self.assertRaisesRegex(ValueError, "2 matches"):
+            self.declaration("cs", source, "Box.Read")
+        self.assertEqual(self.declaration("cs", source, "Box.Read", "string s"), 4)
+        self.assertEqual(self.declaration("cs", source, "Box.Read", "int n"), 3)
+        self.assertEqual(self.declaration("cs", source, "Box"), 1)
+
+    def test_rc1_generic_return_call(self):
+        source = "class Box { public Task<(int, int)> Read() => Load(); }"
+        with self.assertRaisesRegex(ValueError, "0 matches"):
+            self.declaration("cs", source, "Box.Load")
+        self.assertEqual(self.declaration("cs", source, "Box.Read"), 1)
+
+    def test_rc1_cast_calls(self):
+        for cast in ("(int)", "((int, int))", "(Dictionary<int, int>)"):
+            source = f"class Box {{\n int Run() =>\n {cast} Load();\n}}"
+            with self.subTest(cast=cast), self.assertRaisesRegex(ValueError, "0 matches"):
+                self.declaration("cs", source, "Box.Load")
+
+    def test_rc1_file_constraints(self):
+        source = "file sealed class Box<T,U> where T : class where U : struct { public void Run() {} }"
+        self.assertEqual(self.declaration("cs", source, "Box.Run"), 1)
+        with self.assertRaisesRegex(ValueError, "0 matches"):
+            self.declaration("cs", source, "where")
+
+    def test_rc1_string_continuation(self):
+        source = 'class_name Player\nvar text = \\\n    "hello"\nfunc Real(): pass\n'
+        self.assertEqual(self.declaration("gd", source, "Player.Real"), 4)
+
+    def test_rc1_attributes(self):
+        source = ("[KnownType(typeof(int[]))] public class Box { "
+                  "[XmlInclude(typeof(int[,]))] public void Run() {} }")
+        self.assertEqual(self.declaration("cs", source, "Box.Run"), 1)
+
+    def test_rc1_compact_tuple(self):
+        source = "class Box {\npublic (int,int)Read(string s) => (1,2);\npublic int Read(int i) => i;\n}"
+        with self.assertRaisesRegex(ValueError, "2 matches"):
+            self.declaration("cs", source, "Box.Read")
+        self.assertEqual(self.declaration("cs", source, "Box.Read", "string s"), 2)
+
+    def test_rc1_region_overload(self):
+        source = """class Box {
+    int Read(int i) => i;
+    #region Legacy
+    [System.Obsolete] public int Read(string s) => 0;
+    #endregion
+}"""
+        with self.assertRaisesRegex(ValueError, "2 matches"):
+            self.declaration("cs", source, "Box.Read")
+        self.assertEqual(self.declaration("cs", source, "Box.Read", "string s"), 4)
