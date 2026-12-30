@@ -131,9 +131,13 @@ def render_fence(info, snippet, location, check_excerpt):
             f'<pre><code>{escape(snippet)}</code></pre></details>')
 
 
-def chapter_copy(chapter, title):
+def chapter_copy(chapter, title, blocker=None, *, resume=False):
+    extra = f' data-blocker="{escape(blocker)}"' if blocker else ""
+    label = "复制续读提示" if resume else "复制本章提示"
+    if blocker:
+        label = "复制卡点提示"
     return (f'<button type="button" class="copy" data-chapter="{chapter}" '
-            f'data-title="{escape(title, quote=True)}">复制本章提示</button>')
+            f'data-title="{escape(title)}"{extra}>{label}</button>')
 
 
 def render_guide(files, modules, required, check_excerpt, branch_links):
@@ -149,7 +153,7 @@ def render_guide(files, modules, required, check_excerpt, branch_links):
             raise ValueError(f"missing chapter: guide/{chapter}.md")
     anchors = set(guides)
     links = list(branch_links)
-    nav, body = [], []
+    titles, body = {}, []
 
     def inline(line):
         def replace(match):
@@ -225,8 +229,6 @@ def render_guide(files, modules, required, check_excerpt, branch_links):
                 body.append(f"<li>{inline(item[2])}</li>")
             elif heading := HEADING.fullmatch(line):
                 marks, label, term = heading.groups()
-                if len(marks) == 1 and not copy_added:
-                    title = label
                 attr = ""
                 if term:
                     anchor = f"{chapter}--{term}"
@@ -234,11 +236,19 @@ def render_guide(files, modules, required, check_excerpt, branch_links):
                         raise ValueError(f"{chapter}.md: duplicate anchor {term}")
                     anchors.add(anchor)
                     attr = f' id="{anchor}"'
-                if len(marks) == 1 and not copy_added:
-                    copy_added = True
-                    body.append(chapter_copy(chapter, label))
                 level = min(6, len(marks) + 1)
-                body.append(f"<h{level}{attr}>{inline(label)}</h{level}>")
+                content = inline(label)
+                # Prefer a clause boundary without splitting inline links or code.
+                if level == 2 and "，" in label and not INLINE.search(label):
+                    lead, question = label.split("，", 1)
+                    content = f"<span>{escape(lead)}，</span><span>{escape(question)}</span>"
+                heading_html = f"<h{level}{attr}>{content}</h{level}>"
+                if level == 2 and not copy_added:
+                    title = label
+                    copy_added = True
+                    body.append(f'<div class="chapter-head">{heading_html}{chapter_copy(chapter, title)}</div>')
+                else:
+                    body.append(heading_html)
             elif image := re.fullmatch(r"!\[([^\]]*)\]\(\.\./diagrams/(" + ID + r")\.svg\)", line):
                 if image[2] not in diagrams:
                     raise ValueError(f"{chapter}.md: missing or repeated diagram {image[2]}")
@@ -248,9 +258,9 @@ def render_guide(files, modules, required, check_excerpt, branch_links):
         if not copy_added:
             body.append(chapter_copy(chapter, chapter))
         body.append("</section>")
-        nav.append(f'<a href="#{chapter}">{escape(title)}</a>')
+        titles[chapter] = title
     for page, target in links:
         if target not in anchors:
             raise ValueError(f"{page}.md: missing anchor #{target}")
     figures = [figure(svg, name) for name, svg in diagrams.items()]
-    return "\n".join(nav), "\n".join(figures + body)
+    return titles, "\n".join(figures + body)

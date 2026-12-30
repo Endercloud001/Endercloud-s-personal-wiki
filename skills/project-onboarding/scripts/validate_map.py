@@ -416,9 +416,9 @@ def validate(root, repo):
     chapters = [*targets.values(), project["learning"]["chapter"],
                 *(flow["chapter"] for flow in facts["flows"])]
     branches = [(f["chapter"], branch_target(f)) for f in facts["flows"] if "anchor" in f]
-    nav, body = render_guide(files, targets, chapters, partial(check_excerpt, repo), branches)
+    titles, body = render_guide(files, targets, chapters, partial(check_excerpt, repo), branches)
     scan(body, "rendered guide")
-    return project, nav, body
+    return project, titles, body
 
 
 def validate_quick(root, repo):

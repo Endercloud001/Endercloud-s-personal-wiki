@@ -125,8 +125,8 @@ class TestOnboarding(unittest.TestCase):
         self.assertEqual(self.map.read_bytes(), before)
         html = self.index.read_text(encoding="utf-8")
         self.assertNotRegex(html, r"(?i)fetch\s*\(|https?://|\.md[\"#]|<link\b")
-        for marker in ("static-only", "2 / 2", "updatePosition", "aria-current",
-                       "查看源码", "核对答案", "L6 pending", "return create_tutorial_flow()"):
+        for marker in ("static-only", "仅核对源码 · 0/2 经运行验证", "updatePosition", "aria-current",
+                       "查看源码", "核对答案", "L6 待学", "return create_tutorial_flow()"):
             self.assertIn(marker, html)
         tags = Document(html).tags
         ids = [a["id"] for _, a in tags if "id" in a]
@@ -136,7 +136,12 @@ class TestOnboarding(unittest.TestCase):
         self.assertTrue(all(link.startswith("#") and link[1:] in ids for link in links))
         self.assertEqual({a["data-module"]: a["href"] for _, a in tags if "data-module" in a},
                          {"cli": "#01-start", "flow": "#02-flow"})
-        self.assertEqual(sum(tag == "details" for tag, _ in tags), 2)
+        header, body = html.split("</header>")
+        self.assertEqual([a["class"] for tag, a in Document(header).tags if tag == "details"],
+                         ["evidence", "learning"])
+        self.assertEqual([a["class"] for tag, a in Document(body).tags if tag == "details"],
+                         ["code unverified", "answer"])
+        self.assertTrue(all("open" not in a for tag, a in tags if tag == "details"))
 
     def test_missing_and_duplicate_symbol_then_anchor(self):
         path = self.root / "src/flow.py"
@@ -161,7 +166,7 @@ class TestOnboarding(unittest.TestCase):
         self.run_cli("build_site")
         header = self.index.read_text(encoding="utf-8").split("<header>")[1].split("</header>")[0]
         self.assertIn('href="#02-flow"', header)
-        self.assertIn("L1 skipped", header)
+        self.assertIn("L1 跳过", header)
         self.assertIn("needs-unassisted-retest &lt;查调用方&gt;", header)
         self.assertIn("设计 &amp; 验证", header)
         self.assertNotIn("other", header)
@@ -181,7 +186,7 @@ class TestOnboarding(unittest.TestCase):
         header = self.index.read_text(encoding="utf-8").split("<header>")[1].split("</header>")[0]
         self.assertIn("离线模拟覆盖 2/3 条路径引用", header)
         self.assertIn('href="#02-flow--node"', header)
-        self.assertIn("1 处自动重试仅核对源码", header)
+        self.assertIn("自动重试 · 1 处仅核对源码", header)
         self.facts["flows"][1]["anchor"] = "missing"
         self.save()
         self.run_cli(error="missing anchor #02-flow--missing")
@@ -375,7 +380,8 @@ onload = async () => {
         for phrase in ("Scope Gate", "暂停并等待选择", "等用户明确选择", "全量继续", "聚焦单个子系统", "降为 Quick"):
             self.assertIn(phrase, gate)
         self.assertNotRegex(skill, r"自动跳过|默认.{0,8}④|无需等待")
-        for phrase in ("L6 独立复测", "needs-unassisted-retest", "翻页和展开答案", "不能证明已通过", "可证伪"):
+        for phrase in ("L6 独立复测", "needs-unassisted-retest", "翻页和展开答案", "不能证明已通过", "可证伪",
+                       "先预测", "图前", "图后", "只发题干", "开卷复述", "陌生路径独立复测"):
             self.assertIn(phrase, skill)
         for level in ("L4", "L5", "L6"):
             with self.assertRaisesRegex(ValueError, level):
@@ -413,7 +419,7 @@ onload = async () => {
         self.assertIn("demo-1", html)
         self.assertIn("partial", html)
         self.assertIn("运行方式未注明", html)
-        self.assertIn("L5 read", html)
+        self.assertIn("L5 已读", html)
         self.assertIn("&lt;script&gt;alert(0)&lt;/script&gt; {{body}}", html)
         self.assertEqual(html.count("<script>"), 1)
         self.facts["flows"][0]["nodes"][0]["evidence"] = "runtime-verified"
@@ -623,6 +629,35 @@ plain | text
             page.write_text("a|b\n---|---\n" + row, encoding="utf-8")
             self.run_cli("build_site", error=error)
 
+    def test_full_width_diagram_and_local_code_scroll(self):
+        self.svg.write_text(self.svg.read_text(encoding="utf-8").replace(
+            "300 60", "840 60").replace('x="180"', 'x="720"').replace('x="210"', 'x="750"'),
+            encoding="utf-8")
+        with (self.root / "guide/01-start.md").open("a", encoding="utf-8") as guide:
+            guide.write("\n```example\n" + "X" * 300 + "\n```\n")
+        self.run_cli("build_site")
+        self.probe("""
+        const vp=one('.diagram-viewport'), figure=one('figure');
+        if(win.innerWidth===1440){
+          check(vp.clientWidth>=840 && vp.scrollWidth===vp.clientWidth,'desktop original');
+          one('[data-mode=actual]').click();
+          check(vp.scrollWidth===vp.clientWidth,'actual width');
+        }
+        if(win.innerWidth===390){
+          check(figure.dataset.view==='actual' && vp.scrollWidth===840,'mobile original');
+          one('[data-mode=fit]').click();
+          check(vp.scrollWidth===vp.clientWidth,'overview');
+        }
+        const levels=one('.levels').textContent;
+        all('section details').forEach(d=>d.open=true);
+        win.scrollTo(0,doc.body.scrollHeight);
+        await tick();
+        const code=one('.example pre');
+        check(code.scrollWidth>code.clientWidth && doc.documentElement.scrollWidth<=win.innerWidth,
+          'local source scroll');
+        check(one('.levels').textContent===levels && !one('.resume'),'no grade change');
+        """)
+
     def test_layout(self):
         self.svg.write_text("""<svg viewBox="0 0 620 260" font-size="18">
 <g id="cli"><text x="10" y="40">入口</text></g>
@@ -717,8 +752,9 @@ abc
         let value;
         const clipboard = mock => Object.defineProperty(win.navigator,'clipboard',{value:mock,configurable:true});
         clipboard({writeText:async s=>{value=s;}});
-        const home=all('header .copy'), other=all('section .copy')[1];
-        check(home.length===2,'blockers');
+        one('.learning summary').click();
+        const home=all('.learning .copy'), other=all('section .copy')[1];
+        check(home.length===2 && one('.resume .copy').dataset.blocker==='旧卡点','blockers');
         home[1].click();
         await tick();
         const special = "\" ' <script> &";
@@ -750,11 +786,82 @@ abc
     def test_copy_without_blockers(self):
         self.run_cli("build_site")
         self.probe("""
+        check(!one('.resume') && !one('header .copy'),'no previous session');
+        check(all('header details').length===2 && all('details').every(d=>!d.open),'folded');
+        for(const panel of all('header details')){
+          panel.querySelector('summary').click();
+          check(panel.open && all('section details').every(d=>!d.open),'independent panels');
+          panel.querySelector('summary').click();
+          check(!panel.open,'closed');
+        }
         Object.defineProperty(win.navigator,'clipboard',{value:undefined});
-        one('header .copy').click();
+        one('section .copy').click();
         await tick();
-        check(one('textarea').value.includes('暂无卡点'),'placeholder');
+        const prompt=one('textarea').value;
+        check(prompt.includes('01-start「入口」') && !prompt.includes('卡点'),'chapter only');
         """)
+
+    def test_prediction_and_resume_snapshots(self):
+        learning = self.project["learning"]
+        self.facts["goal"] = "新增菜品（AI 学员模拟）"
+        first = self.root / "guide/01-start.md"
+        title = "01　" + "管理员保存菜品后顾客能点吗？" * 3
+        first.write_text(first.read_text(encoding="utf-8").replace(
+            "# 入口", "# " + title + "\n回包有编号吗？顾客能点吗？"), encoding="utf-8")
+        for name in ("03-write", "04-stop", "05-history"):
+            (self.root / f"guide/{name}.md").write_text(
+                f"# {name[:2]}　检查调用结果\n[跨章](02-flow.md#node)", encoding="utf-8")
+        learning.update(blockers=["追踪新菜 ID"], self_tests={"batch": "pending"})
+        self.save()
+        self.run_cli("build_site")
+        self.probe("""
+        check(one('h1').textContent==='新增菜品（AI 学员模拟）','goal');
+        check(one('.resume p').textContent==='追踪新菜 ID' && all('.levels span').every(
+          e=>e.textContent.includes('待学')),'initial blocker');
+        const h=one('section h2'), q=one('section p'), copy=one('section .copy');
+        check(q.textContent==='回包有编号吗？顾客能点吗？' &&
+          q.getBoundingClientRect().bottom<=win.innerHeight,'questions visible');
+        check(win.innerWidth!==390 || copy.getBoundingClientRect().top>=h.getBoundingClientRect().bottom,
+          'long heading');
+        check(doc.documentElement.scrollWidth<=win.innerWidth,'page overflow');
+        """)
+        learning.update(chapter="04-stop", blockers=["saveBatch 返回 false？"], self_tests={"batch": "review"})
+        learning["levels"]["L1"] = "passed"
+        self.save()
+        self.run_cli("build_site")
+        self.probe("""
+        check(one('.resume a').hash==='#04-stop' && one('.resume a').textContent==='04　检查调用结果','resume');
+        one('.learning summary').click();
+        check(one('.learning').innerText.includes('待复核自测 · batch'),'review');
+        one('.resume a').click();
+        await tick();
+        check(win.location.hash==='#04-stop','jump');
+        doc.getElementById('04-stop').querySelector('a').click();
+        await tick();
+        check(win.location.hash==='#02-flow--node','cross chapter');
+        """)
+        self.check_prompts(".resume .copy", """
+        check(one('.fallback').offsetWidth===one('.resume').clientWidth,'full width fallback');
+        check(prompts[0]===prompts[1] && prompts[0].includes('saveBatch 返回 false？'),'blocker');
+        """)
+        learning.update(chapter="05-history", blockers=[], self_tests={"batch": "passed"},
+                        levels={k: "passed" for k in learning["levels"]})
+        self.save()
+        self.run_cli("build_site")
+        self.check_prompts(".resume .copy", """
+        check(one('.resume a').hash==='#05-history' && !one('.learning .copy') &&
+          one('.resume .copy').textContent==='复制续读提示','last chapter');
+        check(prompts[0]===prompts[1] && prompts[0].includes('05-history「05 检查调用结果」') &&
+          prompts[0].includes('demo-1') && !prompts[0].includes('卡点'),'resume without blocker');
+        """)
+
+    def test_static_inference_is_not_source_confirmation(self):
+        self.node["evidence"] = "inferred"
+        self.save()
+        self.run_cli("build_site")
+        header = self.index.read_text(encoding="utf-8").split("</header>")[0]
+        self.assertIn("未经运行验证 · 0/2 经运行验证", header)
+        self.assertNotIn("仅核对源码", header)
 
     def test_test_targets(self):
         self.project["learning"]["self_tests"] = {"q": "read"}
@@ -1007,10 +1114,13 @@ func Real(): pass
         """)
 
     def test_rc1_touch_links(self):
+        self.project["learning"]["chapter"] = "02-flow"
+        self.save()
         self.run_cli("build_site")
         self.probe("""
         if(win.innerWidth===390){
-          const sizes=['.learning-card a','.badge-warn a'].map(s=>one(s).getBoundingClientRect().height);
+          one('.evidence summary').click();
+          const sizes=['.resume a','.evidence a'].map(s=>one(s).getBoundingClientRect().height);
           check(sizes.every(h=>h>=44),'touch heights '+sizes);
         }
         """)
