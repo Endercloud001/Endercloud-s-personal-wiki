@@ -71,10 +71,8 @@ class LocalSkillsTest(unittest.TestCase):
         self.assertEqual(self.cli("resolve", "pstack/tdd")["path"], self.upstream)
 
     def test_isolated_gateway(self):
-        name = "local/project-onboarding"
-        for doc in ("README.md", "tools/gateway.md"):
-            self.assertIn(name, (ROOT / doc).read_text(encoding="utf-8"))
-        shutil.copytree(ROOT / "skills/project-onboarding", self.root / "skills/project-onboarding")
+        name = "local/example"
+        path = self.skill("skills/example", "example")
         home = self.root / "隔离 用户"
         args = ("install", "--home", home)
         paths = list(map(Path, self.cli(*args)))
@@ -85,10 +83,11 @@ class LocalSkillsTest(unittest.TestCase):
         gateway = original.decode("utf-8")
         self.assertNotIn("{{", gateway)
         self.assertIn("<!-- managed by personal-wiki tools/skills.py -->", gateway)
+        self.assertIn("`local`", gateway)
         resolver = gateway.split('python "')[1].split('"')[0]
         local = json.loads(subprocess.check_output([sys.executable, "-B", resolver, "resolve", name], cwd=home))
         self.assertEqual(local["mode"], "explicit")
-        self.assertEqual(Path(local["path"]), self.root / "skills/project-onboarding/SKILL.md")
+        self.assertEqual(local["path"], path)
         self.assertNotIn(name, [entry["id"] for entry in self.cli("list", "--mode", "auto")])
         self.cli(*args)
         self.assertTrue(all(p.read_bytes() == original for p in paths))

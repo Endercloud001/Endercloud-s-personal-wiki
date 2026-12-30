@@ -34,9 +34,9 @@ python tools/skills.py list --mode auto
 
 `workflow` 要点名调用，`requires-runtime` 是需要专用环境的 p-stack Benny 自动化。其他条目可按来源点名。涉及特定插件、账户、子 Agent 或命令的步骤依赖当前 harness 的环境。例如 Matt Pocock 的工单相关流程需要项目的工单配置，p-stack 的 `bro` 还引用独立的上游项目。
 
-### 从另一个项目启动导读
+### 本地 Skill
 
-在目标仓库的新会话中点名「用 `local/project-onboarding` 带我读取消攻击的输入路径」。共享入口指向 Home Repo 的解析器。新导读到阶段③ Scope Gate 暂停，等你选择范围。也可在 Home Repo 运行 `python tools/skills.py resolve local/project-onboarding` 核对入口。
+运行 `python tools/skills.py list --source local` 查看本地条目，使用 `local/<name>` 点名调用。未添加本地 Skill 时列表为空。
 
 `local` 只发现一级目录 `skills/*/SKILL.md`，按头部 `name`（缺省用目录名）点名调用。跨来源同名用完整 ID 区分，同一本地来源重名会报错。安装测试用 `python tools/skills.py install --home "临时 用户目录"` 指向隔离目录。
 
