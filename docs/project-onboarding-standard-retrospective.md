@@ -76,14 +76,8 @@
 - **范围选择耗时。** 把反馈拆成「选 A/B/C」「是否一遍看懂」「是否在一分钟内决定」，允许用时未知。聊天回复间隔包含离开页面的时间，不能当作阅读计时。
 - **双击后的阅读体验。** 390 px 下架构图从 620 px 缩到约 325 px，按 SVG 文本字号和屏幕变换矩阵折算，最小字约 9.4 px。让读者在常用浏览器中双击打开教材，找到「响应缓存」、跳到第六章并读完折叠答案，分别记录是否需要放大或横滚。
 
-## 证据定位
+## 原始材料与复验
 
-教学会话为 `b34a3b1a-9705-4c41-80bb-d9392f5cf14c`。原始材料位于本工作树的 `workspace/onboarding/pocketflow-tutorial/`，受忽略规则保护。下表以该目录为根，仓库其他副本不会自带个人学习记录。
+首轮教学会话为 `b34a3b1a-9705-4c41-80bb-d9392f5cf14c`。2026-12-30 已清理 `workspace/onboarding/pocketflow-tutorial/` 下的教材、学习索引、构建快照、模拟记录和 Edge 截图。这些文件从未纳入 Git，无法通过检出当时的提交恢复。
 
-| 核对事项 | 本地路径 |
-| --- | --- |
-| 读者原话、初次范围和导师各轮记录 | `evidence/01-scope.md`、`evidence/acceptance.md`。开头的「尚未作答」是首版快照，最终状态见文末第七次更新 |
-| 构建次数、文件占用与重试 | `evidence/02-first/`、`evidence/04-tutor-*/` 下的 `status.txt`、`inputs.txt`、`build_site.txt`、`html.sha256` |
-| 索引与页面 | 各轮 `map.json`、`evidence/04-tutor-07/from-first.txt`、`data/project-map.json`、`index.html` |
-| 交互与截图 | `evidence/check.cjs`、`evidence/edge-Q69yRX/` 下的 `report.json`、`start.png`、`answer.png`、`narrow.png` |
-| 实验和方案推演 | `evidence/sim.py`、`evidence/sim-0b2hp2o4/observations.json`、`evidence/04-tutor-07/check_plan.py` 和同目录的 `plan-results.json` |
+在仓库根目录运行 `python -B -m unittest discover -s tests -v` 可复验 v1.1 的修复。[自动化测试](../tests/test_onboarding.py)使用临时样本，无法重现首轮读者回答和当时的页面截图。
