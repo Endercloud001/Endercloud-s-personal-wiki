@@ -1,6 +1,6 @@
 # project-onboarding · 从拿到陌生项目到独立阅读源码
 
-**已实施（Standard MVP，含 v1.1 修复）。** 详见 [Skill 入口](../../skills/project-onboarding/SKILL.md)和[首轮实战复盘](../project-onboarding-standard-retrospective.md)。
+**已实施（Standard MVP，含 v1.1 修复）。** 详见 Skill 入口（`673d052:skills/project-onboarding/SKILL.md`）和[首轮实战复盘](../project-onboarding-standard-retrospective.md)。
 
 先用一页项目体检单确认调查范围，再按学习目标交付材料。正文只写一次，读者可以离线自学，也可以带着具体问题切换到导师模式。
 

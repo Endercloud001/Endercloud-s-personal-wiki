@@ -1,1 +1,4 @@
 upstream/** -text
+# Keep the two reviewed pages byte-for-byte, including their final empty line.
+docs/examples/project-onboarding/yuweiju-A.html -text whitespace=cr-at-eol,-blank-at-eof
+docs/examples/project-onboarding/yuweiju-A-animated.html -text whitespace=cr-at-eol,-blank-at-eof

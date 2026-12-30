@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>酸辣汤，能下单吗？ · 余味居源码课</title>
+<style>
+:root{color-scheme:light;--paper:#faf9f5;--ink:#141413;--muted:#63635b;--line:#dedcd3;--surface:#fffefa;--accent:#a74123;--wash:#f9eae0;--tint:#f3f2eb;--ok:#23675c;--red:#bc4b28;--art:#332c24;--food:#e9a56b;--porcelain:#fff8e9}
+:root.dark{color-scheme:dark;--paper:#1d1c1a;--ink:#f8f6ed;--muted:#c2bdb2;--line:#494842;--surface:#252422;--accent:#ffab88;--wash:#432e24;--tint:#32312c;--ok:#88d7c4;--red:#e17b51;--art:#f0dcc3;--food:#b76739;--porcelain:#332d26}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}button{display:inline-flex;justify-content:center;align-items:center;gap:7px;transition:background .15s,color .15s}button:hover{color:var(--accent)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{cursor:default}h1,h2,h3,p,figure{margin:0}p,h2,h3,summary{text-wrap:pretty}h1,.brand,.serif{font-family:Georgia,"SimSun",serif;font-weight:700}code,.mono,pre{font-family:Consolas,"Microsoft YaHei",monospace}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}header{border-bottom:1px solid var(--line)}.wrap{width:min(1120px,91%);margin:auto}.bar,.flex,.foot,.tools,.between{display:flex;align-items:center;gap:14px}.bar,.between,.foot{justify-content:space-between}.bar{height:70px}.brand{font-size:23px;gap:10px}.seal{font:700 23px/1 KaiTi;color:#fff8ef;background:#ad4126;border-radius:9px;width:36px;height:36px;display:grid;place-items:center;transform:rotate(-4deg)}.sub{font:14px "Microsoft YaHei";border-left:1px solid var(--line);padding-left:16px;margin-left:5px;color:var(--muted)}.tools{gap:22px;font-size:14px}.round{width:38px;height:38px;border:1px solid var(--line);border-radius:50%}.round:hover,.choice:hover,.nav:hover,.stage:hover{background:var(--tint)}.hero{position:relative;display:flex;align-items:center;justify-content:space-between;padding:36px 0 34px}.kicker,.small{font-size:13px;color:var(--muted)}.kicker{color:var(--accent);font-weight:bold;letter-spacing:1.5px}.kicker:before{content:"";display:inline-block;width:25px;border-top:2px solid;vertical-align:middle;margin-right:10px}h1{font-size:clamp(40px,4.4vw,63px);line-height:1.25;letter-spacing:-2px;margin:12px 0 13px}h1 span{color:var(--accent)}.lead{font-size:16px;color:var(--muted)}#bowl{width:340px;height:auto;margin:-22px 38px -18px 0;color:var(--art)}.grid{display:grid;grid-template-columns:292px 1fr;gap:28px;align-items:start}aside{padding-top:5px}.sidehead{padding:0 6px 16px}h2{font-size:21px;line-height:1.4}aside h2{font-size:17px}.meter{display:flex;gap:5px;margin:0 6px 15px}.meter i{height:3px;flex:1;background:var(--line);border-radius:3px}.meter .done{background:var(--accent)}.nav{width:100%;padding:13px 14px;border-radius:12px;text-align:left;justify-content:start;gap:13px;border:1px solid transparent;margin-bottom:4px}.nav strong,.nav small{display:block}.nav small{font-size:13px;margin-top:2px;color:var(--muted)}.nav .mono{font-size:15px;color:var(--muted)}.nav[aria-current=true]{border-color:color-mix(in srgb,var(--accent) 35%,var(--wash));background:var(--wash);color:var(--accent)}.nav[aria-current=true] .mono,.accent{color:var(--accent)}.nav svg{margin-left:auto;width:17px}.compare{border-top:1px solid var(--line);padding:16px 6px 0;margin-top:8px;font-size:14px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:21px;padding:26px 32px;box-shadow:0 4px 12px #34210d04;min-width:0;scroll-margin-top:18px}.tag{color:var(--accent);font:600 13px Consolas;letter-spacing:.5px}.endpoint{font-size:13px;color:var(--muted);gap:7px}.endpoint b{color:var(--ok)}.intro{margin:9px 0 15px;font-size:25px}.params{display:flex;gap:12px 24px;align-items:center;background:var(--tint);border-radius:10px;padding:13px 16px;flex-wrap:wrap;font-size:14px}.params span{color:var(--muted);margin-right:8px}.params b{font-weight:600}.payload{margin-top:12px;font-size:14px}.payload summary,summary{cursor:pointer;color:var(--muted)}.payload pre,pre{white-space:pre-wrap;overflow-wrap:anywhere}.payload pre{padding:12px;background:var(--tint);border-radius:10px}.question{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 0;border-bottom:1px solid var(--line)}.question>strong{font-size:15px}.choices{display:flex;gap:7px;flex-wrap:wrap}.choice,.outline,.primary{padding:8px 17px;border:1px solid var(--line);border-radius:9px;font-size:14px}.choice{min-width:85px;line-height:1.6}.choice[aria-pressed=true],.stage[aria-pressed=true],.toggle[aria-pressed=true]{color:var(--accent);background:var(--wash);border-color:var(--accent);font-weight:bold}.primary{background:#aa4224;color:white;border:1px solid #aa4224;font-weight:bold;padding:11px 23px}.primary:hover{background:#8d321a;color:white}.action{margin-top:22px;flex-wrap:wrap;gap:12px}.action svg{width:17px}.foot{border-top:1px solid var(--line);margin:32px 0;padding-top:18px;color:var(--muted);font-size:13px}.foot button{white-space:nowrap}.brief{margin-top:17px;border-left:3px solid var(--accent);padding-left:14px}.brief strong{font-size:18px}.brief p{margin-top:4px}.review{margin:15px 0;border-top:1px solid var(--line)}.row{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}.row small{grid-column:1/-1;color:var(--muted);font-size:13px}.right{color:var(--ok)}.wrong{color:var(--accent)}.stages{display:flex;align-items:center;gap:3px;margin:14px 0}.stages>svg{color:var(--muted);width:15px}.stage{border:1px solid var(--line);border-radius:9px;flex:1;display:flex;flex-direction:column;font-size:14px;padding:8px 0;gap:1px}.stage small{font-size:12px;color:var(--muted)}.stage.fail small{color:var(--accent)}.skipped{border-style:dashed;color:var(--muted)}.teach{padding:17px;background:var(--tint);border-radius:12px}.teach p{margin:6px 0 10px;font-size:14px}.toggle{font-size:13px;padding:4px 9px;border-radius:7px;border:1px solid var(--line)}.refs{display:flex;gap:5px 15px;flex-wrap:wrap}.ref{font:13px/1.7 Consolas,"Microsoft YaHei";color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-align:left;overflow-wrap:anywhere;max-width:100%}.ref svg{width:15px}.section{margin-top:18px}.section h3{font-size:16px}.proof{font-size:14px;margin-top:10px}.proof summary{font-weight:bold;color:var(--ink)}.proof p{margin:8px 0}.proof[open]{padding-bottom:9px}.status{color:var(--accent);font-size:14px}.mobile{display:none}dialog{max-width:min(880px,94vw);width:100%;max-height:88dvh;color:var(--ink);background:var(--surface);border-radius:18px;border:1px solid var(--line);padding:0}dialog::backdrop{background:#14141378}.dialogtop{position:sticky;top:0;background:var(--surface);padding:16px 22px;border-bottom:1px solid var(--line);z-index:1}.content{padding:20px 24px}.content p{margin:8px 0 14px}.content select,.mobile select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px;max-width:100%;font-size:14px}.listing{background:var(--tint);border-radius:12px;padding:12px 0;font:14px/1.7 Consolas,"Microsoft YaHei",monospace}.line{display:grid;grid-template-columns:46px minmax(0,1fr);padding-right:12px}.line em{font-style:normal;color:var(--muted);text-align:right;padding-right:12px;user-select:none}.line code{white-space:pre-wrap}.compareitem code{display:block;text-wrap:balance}.brief p,.row small{text-wrap:pretty}.row small{display:block;text-wrap:balance}.row small button{white-space:nowrap}.params .toggle{min-height:34px}.line.mark{background:var(--wash);color:var(--accent)}.content h3{font-size:17px}.compareitem{padding:15px 0;border-top:1px solid var(--line)}.compareitem button{font-weight:bold;color:var(--accent)}.compareitem p{margin:4px 0}.compareitem code{font-size:14px}.content ul{padding-left:22px}.content li{margin-bottom:12px}
+@media(max-width:1000px){.grid{grid-template-columns:235px 1fr;gap:18px}.panel{padding:22px}.question{flex-wrap:wrap}.nav{padding:11px 9px;gap:9px}#bowl{width:27%;margin-right:10px}.choice{min-width:72px;padding:8px 12px}}
+@media(max-width:760px){.wrap{width:92%}.bar{height:58px}.brand{font-size:20px;gap:7px}.seal{width:30px;height:30px;font-size:19px}.sub,aside,.desktop{display:none}.tools{gap:14px;font-size:13px}.round{width:34px;height:34px}.hero{padding:24px 0 21px;display:block}.kicker{font-size:11px;letter-spacing:.6px}.kicker:before{width:18px;margin-right:7px}h1{font-size:clamp(27px,7.6vw,45px);letter-spacing:-1px;margin:11px 0 12px}.lead{font-size:13px;max-width:100%}#bowl{position:absolute;top:15px;right:-5px;margin:0;width:29%;max-width:155px}.grid{display:block}.mobile{display:flex;align-items:center;gap:10px;margin-bottom:13px;font-size:13px}.mobile{scroll-margin-top:9px}.mobile select{flex:1;min-width:0;padding:10px 6px}.mobile button{white-space:nowrap}.panel{padding:18px 16px;border-radius:15px}.intro{font-size:20px;margin:8px 0 12px}.params{font-size:13px;gap:6px 14px;padding:10px 11px}.params span{margin-right:5px}.question{display:block;padding:13px 0}.question>strong{font-size:14px}.choices{margin-top:8px;gap:6px}.choice{flex:1;min-width:auto;padding:8px 7px;font-size:13px}.action{margin-top:16px}.primary{padding:10px 16px}.foot{font-size:12px;margin:20px 0;flex-wrap:wrap;gap:6px}.endpoint,.tag{font-size:12px}.payload{font-size:13px;margin-top:10px}.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stages>svg{display:none}.stage{font-size:13px}.brief strong{font-size:16px}.brief p,.row{font-size:13px}.row{display:block}.row small,.row b{display:block}.teach{padding:13px}.teach .between{flex-wrap:wrap;gap:5px}.toggle{font-size:12px}.ref{font-size:12px}.content{padding:15px}.dialogtop{padding:12px 15px}.listing{font-size:12px}.line{grid-template-columns:35px 1fr}.line em{padding-right:7px}.dialogtop h2{font-size:18px}.section .between{gap:6px}.section .small{font-size:11px}.action .small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.choice,.toggle,.ref,.primary,.mobile select,.mobile button,#sourceList,button.stage{min-height:44px}
+@media(max-width:760px){.question{padding:10px 0}.hero{padding-block:18px}}
+#runner{margin-top:18px;border:1px solid var(--line);border-radius:15px;padding:17px 20px;background:var(--paper);scroll-margin-top:16px;outline-offset:4px}
+#runner:focus-visible{outline:2px solid var(--accent)}
+.runTop h3{font-size:19px}.modes{display:flex;gap:5px}.modes button{padding:5px 12px;background:var(--surface)}
+#lane{display:grid;grid-template-columns:repeat(var(--cols),1fr);position:relative;isolation:isolate;margin:16px -5px 12px}
+.rail{position:absolute;left:calc(50% / var(--cols));right:calc(50% / var(--cols));height:2px;top:14px;background:var(--line);z-index:-1}
+#travel{display:block;position:absolute;left:0;top:0;height:100%;background:var(--accent);transition:width .45s ease-in-out}
+#token{position:absolute;width:34px;height:34px;border:1.6px solid var(--accent);background:var(--wash);border-radius:50%;transform:translate(-50%,-50%);top:1px;transition:left .45s ease-in-out}
+.reset #travel,.reset #token{transition:none}#lane button{flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+#lane button span{width:28px;height:28px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:50%;font:14px Consolas}
+#lane button.visited span{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+#lane button[aria-current=step]{font-weight:bold;color:var(--accent)}
+#lane button[aria-current=step] span,#lane button.halt span{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+#lane button:disabled span{border-style:dashed;background:var(--tint)}
+#lane button:hover:not(:disabled){color:var(--accent)}
+.runTools,.runnerHint,.why,#ledger{display:flex;align-items:center;gap:8px}
+.runTools button,.runTools select{height:36px;border:1px solid var(--line);border-radius:9px;background:var(--surface);min-width:39px;font-size:13px}
+.runTools button:disabled{opacity:.42}
+.runTools .start{min-width:94px;background:#a74123;color:#fff;border-color:#a74123;font-weight:bold}
+.runTools .start:hover{background:#862c13}
+.runTools select{margin-left:auto;padding:0 7px}
+#frameCount{font-size:14px;margin-left:6px}#runState,.runnerHint{font-size:12px;color:var(--muted)}
+#scrub{display:block;width:100%;margin:4px 0 6px;height:23px;accent-color:var(--accent);cursor:pointer}
+#frameBody{border:1px solid var(--line);background:var(--surface);border-radius:10px;overflow:hidden}
+.lineTop{padding:8px 13px;gap:5px;font-size:12px;color:var(--muted)}.lineTop button{font-size:13px;gap:6px;text-align:left}.lineTop svg{width:15px;height:15px}
+.lineTop span{white-space:nowrap;color:var(--accent)}
+.focusLine{display:flex;gap:8px;align-items:flex-start;background:var(--wash);color:var(--accent);padding:10px 12px;line-height:1.55;font-size:14px}
+.focusLine svg{margin-top:2px;width:15px;stroke-width:2.4}
+.focusLine code{overflow-wrap:anywhere;word-break:break-word}
+.why{padding:12px 14px 0;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.why strong{font-size:16px}.why .mono{font-size:13px;color:var(--accent)}
+#frameBody p{padding:4px 14px 13px;font-size:14px;min-height:62px;text-wrap:pretty}
+#ledger{border-bottom:1px solid var(--line);margin:12px 0 9px;padding-bottom:11px;font-size:13px;color:var(--muted);justify-content:space-between}
+#ledger div{flex:1;text-align:center;display:flex;gap:9px;justify-content:center}
+#ledger div+div{border-left:1px solid var(--line)}
+#ledger .changed b,.why .mono,.focusLine code{animation:inkIn .36s ease-out both}
+@keyframes inkIn{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:none}}
+.runnerHint{justify-content:space-between;flex-wrap:wrap}.runnerHint button{font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.sleuth{font-size:13px;gap:6px;color:var(--accent);margin-top:10px}.sleuth svg{width:15px;height:15px}
+#runner .modes button[aria-pressed=true]{background:var(--wash)}
+#runner.stopped .lineTop span{font-weight:bold}
+@media(min-width:1001px){.grid>aside{position:sticky;top:18px}}
+@media(max-width:760px){
+#runner{padding:12px;margin:13px -6px 0}#runner .runTop{gap:6px}.runTop h3{font-size:16px}.modes button{font-size:12px;padding:5px 8px}
+#lane{margin:13px -4px 10px}#lane button{font-size:12px}#lane button span{width:24px;height:24px;font-size:13px}#token{width:30px;height:30px}.rail{top:11px}
+.runTools{gap:5px}.runTools button{min-width:32px;height:36px}.runTools .start{min-width:71px;gap:3px}.runTools select{padding:0 3px;font-size:12px}#frameCount{font-size:12px;margin-left:2px;white-space:nowrap}#runState{display:none}
+.lineTop{padding:7px 9px;flex-wrap:wrap;gap:4px}.lineTop button{font-size:12px;text-wrap:balance}.focusLine{font-size:13px;gap:3px;padding:8px 7px}.why{padding:9px 10px 0;display:block}.why strong{font-size:14px}.why .mono{display:block;font-size:12px;margin:3px 0}#frameBody p{font-size:13px;padding:3px 10px 9px;min-height:72px}
+#ledger{font-size:12px;margin-top:9px;padding-bottom:7px}#ledger div{display:grid;gap:1px}.runnerHint{font-size:11px;gap:5px}.runnerHint button{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#runner *,#runner *::before,#runner *::after{animation:none!important;transition:none!important}}
+
+
+#runner button,#runner select,#scrub,.sleuth{min-height:44px}
+#runner .runTools button,#runner .runTools select{min-width:44px}
+#runner .runTools .start{min-width:86px}
+#runner .runTools{gap:7px}
+#runner .lineTop{padding:0 12px}
+#runner .lineTop button{max-width:100%}
+#scrub{margin:0}
+#runner #ledger{margin:9px 0 0;padding-bottom:8px}
+#runner{padding-bottom:6px}
+#runner .focusLine code{word-break:normal;overflow-wrap:anywhere}
+#runner .runnerHint button{min-width:44px}
+.sleuth{margin-top:0}
+#lane.detour{margin-top:29px}
+#bridge{position:absolute;bottom:0;height:25px;right:0;color:var(--accent);opacity:0}
+#lane.crossing #bridge{opacity:1}
+#lane.crossing #bridge path{animation:across .5s ease both}
+#lane.crossing #token{transition:none}
+#lane.crossing #travel{transition:none}
+@keyframes across{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(max-width:760px){
+#runner .runTools{gap:5px}
+#runner .runTools .start{min-width:74px}
+#runner .lineTop{padding:0 8px}
+#runner .lineTop button{font-size:11.5px}
+#runner .modes button{min-width:60px}
+#runner .focusLine code{word-break:break-all}
+#runner .lineTop{flex-wrap:nowrap}
+#runner .why .mono{font-size:12.5px}
+#runner .lineTop span{font-size:11px}
+#runner .runTools select{min-width:52px}
+#runner .runTools #frameCount{margin-left:2px}
+#runner{padding-bottom:2px}
+#runner .runnerHint span{font-size:11px}
+#runner .runnerHint{gap:3px}
+#runner #ledger{padding-bottom:6px}
+#runner .runTop h3{font-size:15px}
+#runner #lane button{min-height:46px}
+#runner #lane .rail{top:11px}
+#runner #lane{align-items:start}
+#runner #lane button{justify-content:flex-start}
+#runner .runnerHint{min-height:44px}
+#runner #frameBody p{text-wrap:pretty}
+#runner .runTools{flex-wrap:wrap}
+}
+.params .toggle,#book,.outline,.tools .round,.dialogtop .round,.row button,.foot button{min-height:44px}
+.tools .round,.dialogtop .round{width:44px;height:44px}
+.row button{margin:-8px 0}
+#runner .focusLine code{font-variant-ligatures:none}
+#lane.crossing #bridge{pointer-events:none}
+@media(max-width:760px){#runner .lineTop button{line-height:1.35}.payload summary{min-height:32px}.sleuth{margin-top:-8px}.tools .round,.dialogtop .round{border-color:transparent}.row button{margin:-7px 0}}
+</style></head><body>
+<header><div class="wrap bar"><div class="brand flex"><span class="seal">余</span>余味居<span class="sub">Java 后端研习室</span></div><div class="tools"><button data-act="source" id="book"></button><button data-act="theme" class="round" id="theme"></button></div></div></header>
+<main class="wrap">
+<div class="hero"><div><div class="kicker">JAVA 初读课　/　菜品新增</div>
+<h1>酸辣汤，<span>能下单吗？</span></h1>
+<p class="lead">管理员已登录，分类有效，起售状态没填。<br class="mobile">可先查源码，猜完再逐行播放执行过程。</p></div>
+<svg id="bowl" viewBox="0 0 360 222" aria-hidden="true">
+<defs><clipPath id="broth"><ellipse cx="164" cy="114" rx="115" ry="32"/></clipPath><clipPath id="china"><path d="M39 107Q54 195 165 197Q267 197 290 107Q257 148 165 148Q74 148 39 107Z"/></clipPath></defs>
+<g stroke="currentColor"><path d="M58 198q91 7 204-1m-152 7q81 3 123-2m-170-9 45 2" opacity=".5"/>
+<path fill="var(--porcelain)" d="M116 182l4 13q43 15 89 0l4-14M37 107Q55 199 165 195Q269 196 292 107Z"/>
+<ellipse cx="164" cy="107" rx="128" ry="42" fill="var(--porcelain)"/><ellipse cx="164" cy="108" rx="119" ry="36"/>
+<g clip-path="url(#broth)"><ellipse cx="164" cy="105" rx="118" ry="39" fill="var(--food)"/><g id="spice"></g>
+<g fill="var(--porcelain)"><path d="M68 114l37-22 9 6-36 23zM122 112l46-22 6 5-39 23zM175 128l39-21 10 6-38 21zM108 123l35 9-5 7-40-11zM197 95l34-8 3 7-30 9zM151 115l35-4 2 6-32 7z"/></g>
+<path stroke-width="4" d="M81 105l24-2m13-12 14 8m4 28 16-5m54 13 31-15m-72-23 12 9m41-3 32 7m-168 17 13-4"/>
+<path fill="#b23f23" d="M96 110q20 10 34-6-17 28-34 6zm74 29q-9-18-24-19 20-3 24 19zm28-26q-16-17-32-9 16-16 32 9zM232 96q0 24 26 18-22-4-26-18z"/>
+<g fill="#758054"><ellipse cx="139" cy="101" rx="7" ry="4"/><ellipse cx="208" cy="101" rx="6" ry="4"/><ellipse cx="113" cy="125" rx="7" ry="4"/><path d="M166 130q-1-21 12-12 10-12 15 0-2 10-27 12zm-32-29q-18-3-17-12 10-5 17 12z"/></g></g>
+<g clip-path="url(#china)" id="hatch"></g>
+<path d="M44 124q38 41 129 36 78-2 112-37M53 138q39 33 120 28 78-5 105-27" stroke="var(--red)" stroke-width="2.6"/>
+<path d="M58 150q23 28 74 37m-48-19 28 12m93 8q26-4 42-18"/>
+<g fill="var(--red)" stroke-width="1.5"><path d="M196 96L334 13q6 0 4 6L198 99Z"/><path d="M206 106L349 42q5-1 4 6L207 109Z"/></g>
+<path d="M122 69c20-18-23-27 2-47m30 39c27-25-24-28 6-55m23 63c22-16-13-23 5-38" stroke-width="2" opacity=".8"/>
+<path d="M33 67l-14-6m20-3-6-10m270 105 13 3m-17 5 6 7" stroke="var(--red)" stroke-width="2.5"/>
+</g></svg></div>
+<div class="grid"><aside id="side"></aside><div id="mobile" class="mobile"></div><section class="panel" id="lab" tabindex="-1" aria-label="酸辣汤推演"></section></div>
+<footer class="foot"><span>余味居后端　·　<code>30e3c51</code>　·　离线源码推演</span><button id="limits" data-act="limits">证据与边界</button></footer>
+</main><dialog id="modal" aria-labelledby="mtitle"><div class="dialogtop between"><h2 id="mtitle"></h2><button class="round" data-act="close" id="close" aria-label="关闭"></button></div><div id="content" class="content"></div></dialog>
+<script>
+'use strict';
+const sources={"entry": ["src/main/java/com/codeying/controller/admin/AdminDishController.java", [[30, ["@RestController", "@RequestMapping(\"/admin/dish\")", "public class AdminDishController {"]], [47, ["    @PostMapping", "    public ApiResult<Object> create(@Valid @RequestBody DishDTO body, HttpServletRequest request) {", "        Long adminId = getAdminId(request);", "        if (adminId == null) return ApiResult.unauthorized(\"未登录\");", "        dishApplicationService.create(adminId, body);", "        return ApiResult.success();", "    }"]], [86, ["     * 启用/禁用菜品。", "     *", "     * @param status  状态：1-起售 0-停售", "     * @param id      菜品 ID", "     * @param request HTTP 请求（用于获取管理员 ID）", "     * @return 操作结果", "     */", "    @PostMapping(\"/status/{status}\")", "    public ApiResult<Object> setStatus(", "            @PathVariable(\"status\") Integer status,", "            @RequestParam(\"id\") Long id,", "            HttpServletRequest request", "    ) {", "        Long adminId = getAdminId(request);", "        if (adminId == null) return ApiResult.unauthorized(\"未登录\");", "        dishApplicationService.setStatus(adminId, status, id);", "        return ApiResult.success();", "    }"]], [138, ["    private Long getAdminId(HttpServletRequest request) {", "        Object adminIdObj = request.getAttribute(JwtAuthInterceptor.ATTR_ADMIN_ID);", "        if (adminIdObj instanceof Long adminId) return adminId;", "        return null;", "    }"]]]], "dto": ["src/main/java/com/codeying/dto/admin/dish/DishDTO.java", [[15, ["@Data", "public class DishDTO {", "    /**  ID */", "    private Long id;", "    /**  */", "    private String name;", "    /** categoryId  */", "    private Long categoryId;", "    /** price  */", "    @DecimalMin(value = \"0\", message = \"金额不能为负数\")", "    @DecimalMax(value = \"99999999.99\", message = \"金额超出存储范围\")", "    private BigDecimal price;", "    /** image  */", "    private String image;", "    /** description  */", "    private String description;", "    /**  */", "    private Integer status;", "    /** flavors  */", "    private List<DishFlavorDTO> flavors;", "}"]]]], "flavor": ["src/main/java/com/codeying/dto/admin/dish/DishFlavorDTO.java", [[10, ["@Data", "public class DishFlavorDTO {", "    /**  ID */", "    private Long id;", "    /** dishId  */", "    private Long dishId;", "    /**  */", "    private String name;", "    /** value  */", "    private String value;", "}"]]]], "create": ["src/main/java/com/codeying/service/impl/DishApplicationServiceImpl.java", [[54, ["    @Override", "    @Transactional", "    public void create(Long adminId, DishDTO body) {", "        if (adminId == null || body == null) throw new DishBusinessException(\"参数错误\");", "        if (!StringUtils.hasText(body.getName()) || body.getCategoryId() == null || body.getPrice() == null) {", "            throw new DishBusinessException(\"参数错误\");", "        }", "        validateCatalog(body.getCategoryId(), body.getPrice());", "        Dish entity = new Dish();", "        entity.setName(body.getName().trim());", "        entity.setCategoryId(body.getCategoryId());", "        entity.setPrice(body.getPrice());", "        entity.setImage(body.getImage());", "        entity.setDescription(body.getDescription());", "        entity.setStatus(body.getStatus() == null ? 0 : body.getStatus());", "        entity.setCreateTime(new Date());", "        entity.setUpdateTime(new Date());", "        entity.setCreateUser(adminId);", "        entity.setUpdateUser(adminId);", "        try {", "            dishService.save(entity);", "        } catch (DuplicateKeyException e) {", "            throw new DishBusinessException(\"菜品名称已存在\", e);", "        }", "        saveFlavors(entity.getId(), body.getFlavors());", "    }"]]]], "validate": ["src/main/java/com/codeying/service/impl/DishApplicationServiceImpl.java", [[197, ["    private void validateCatalog(Long categoryId, BigDecimal price) {", "        if (price == null || price.signum() < 0 || price.compareTo(new BigDecimal(\"99999999.99\")) > 0", "                || price.stripTrailingZeros().scale() > 2) {", "            throw new DishBusinessException(\"金额必须为0到99999999.99且最多两位有效小数\");", "        }", "        Category category = categoryId == null ? null : categoryService.getById(categoryId);", "        if (category == null || !Integer.valueOf(1).equals(category.getType())) {", "            throw new DishBusinessException(\"请选择有效的菜品分类\");", "        }", "    }"]]]], "id": ["src/main/java/com/codeying/entity/Dish.java", [[18, ["@Data", "@TableName(\"dish\")", "public class Dish implements Serializable {", "", "    @TableId(type = IdType.AUTO)", "    /** 主键 ID */", "    private Long id;"]]]], "save": ["src/main/java/com/codeying/service/impl/DishApplicationServiceImpl.java", [[208, ["    private void saveFlavors(Long dishId, List<DishFlavorDTO> flavors) {", "        dishFlavorService.deleteByDishes(List.of(dishId));", "        if (flavors == null || flavors.isEmpty()) return;", "        List<DishFlavor> list = new ArrayList<>();", "        for (DishFlavorDTO dto : flavors) {", "            if (dto == null || !StringUtils.hasText(dto.getName())) continue;", "            DishFlavor f = new DishFlavor();", "            f.setDishId(dishId);", "            f.setName(dto.getName());", "            f.setValue(dto.getValue());", "            list.add(f);", "        }", "        if (!list.isEmpty()) dishFlavorService.saveBatch(list);", "    }"]]]], "delete": ["src/main/java/com/codeying/service/impl/DishFlavorServiceImpl.java", [[30, ["    @Override", "    public int deleteByDishes(List<Long> dishIds) {", "        return catalogMapper.deleteByDishes(dishIds);", "    }"]]]], "mapper": ["src/main/java/com/codeying/mapper/DishFlavorMapper.java", [[20, ["    /** 删除指定菜品的全部口味；空 ID 集合不执行删除。 */", "    default int deleteByDishes(List<Long> dishIds) {", "        if (dishIds.isEmpty()) return 0;", "        return delete(new QueryWrapper<DishFlavor>()", "                .in(\"dish_id\", dishIds));", "    }"]]]], "result": ["src/main/java/com/codeying/result/ApiResult.java", [[13, ["@Data", "public class ApiResult<T> implements Serializable {", "", "    private Integer code;", "", "    private Boolean success;", "", "    private String message;", "", "    private String msg;", "", "    private T data;"]], [34, ["    public ApiResult(Integer code, Boolean success, String message) {", "        this.code = code;", "        this.success = success;", "        this.message = message;", "        this.msg = message;", "    }"]], [49, ["    public static <T> ApiResult<T> success() {", "        return new ApiResult<>(1, true, \"成功\");", "    }"]], [57, ["    public static <T> ApiResult<T> successData(T data) {", "        return new ApiResult<>(1, true, \"成功\", data);", "    }"]], [65, ["    public static <T> ApiResult<T> badRequest(String message) {", "        return new ApiResult<>(0, false, message, null);", "    }"]]]], "error": ["src/main/java/com/codeying/exception/DishBusinessException.java", [[8, ["public class DishBusinessException extends BusinessException {", "    public DishBusinessException(String message) {", "        super(message);", "    }", "    public DishBusinessException(String message, Throwable cause) {", "        super(message, cause);", "    }", "}"]]]], "base": ["src/main/java/com/codeying/exception/BusinessException.java", [[8, ["public class BusinessException extends RuntimeException {", "    public BusinessException(String message) {", "        super(message);", "    }", "", "    public BusinessException(String message, Throwable cause) {", "        super(message, cause);", "    }"]]]], "handler": ["src/main/java/com/codeying/handler/GlobalExceptionHandler.java", [[31, ["    @ExceptionHandler(BusinessException.class)", "    public ApiResult<Object> handleBusinessException(BusinessException e) {", "        return ApiResult.badRequest(e.getMessage());", "    }"]]]], "user": ["src/main/java/com/codeying/service/impl/DishApplicationServiceImpl.java", [[185, ["    @Override", "    public List<com.codeying.vo.user.dish.DishVO> userList(Long categoryId) {", "        if (categoryId == null) throw new DishBusinessException(\"参数错误\");", "        List<Dish> dishes = dishService.listCatalog(categoryId, 1);", "        List<com.codeying.vo.user.dish.DishVO> result = new ArrayList<>();", "        for (Dish d : dishes) {", "            List<DishFlavor> flavors = dishFlavorService.listByDish(d.getId());", "            result.add(DishAssembler.toUserVO(d, flavors));", "        }", "        return result;", "    }"]]]], "query": ["src/main/java/com/codeying/mapper/DishMapper.java", [[27, ["", "    /** 读取指定分类菜品，可选售卖状态，按更新时间和 id 降序。 */", "    default List<Dish> listCatalog(Long categoryId, Integer status) {", "        return selectList(new QueryWrapper<Dish>()", "                .eq(\"category_id\", categoryId)", "                .eq(status != null, \"status\", status)", "                .orderByDesc(\"update_time\", \"id\"));"]]]], "cart": ["src/main/java/com/codeying/service/impl/ShoppingCartServiceImpl.java", [[33, ["    @Override", "    public void requireSaleable(Long dishId, Long setmealId) {", "        if ((dishId == null) == (setmealId == null)) throw new OrderBusinessException(\"参数错误\");", "        if (dishId != null) {", "            var dish = dishes.getById(dishId);", "            if (dish == null || !Integer.valueOf(1).equals(dish.getStatus())) throw new OrderBusinessException(\"商品不可售\");", "        } else {"]]]], "order": ["src/main/java/com/codeying/service/impl/OrdersApplicationServiceImpl.java", [[128, ["    public OrderSubmitVO submit(Long userId, OrdersSubmitDTO body) {", "        if (userId == null || userId <= 0 || body == null || body.getAddressBookId() == null || body.getAddressBookId() <= 0) {"]], [148, ["        User user = userService.getById(userId);", "        if (user == null || !userId.equals(user.getId())) throw new OrderBusinessException(\"用户信息异常\");", "        // Re-read catalog at submission even if a caller already fetched a displayed cart.", "        var charge = charging.price(userId, carts);", "        carts = charge.items();"]]]], "price": ["src/main/java/com/codeying/service/impl/OrderChargingPolicy.java", [[44, ["            if (dishId != null) {", "                var dish = dishes.getById(dishId);", "                if (dish == null) throw new OrderBusinessException(\"商品已删除\");", "                if (!Integer.valueOf(1).equals(dish.getStatus())) throw new OrderBusinessException(\"商品已停售\");", "                rawPrice = dish.getPrice();"]]]], "test": ["src/test/java/com/codeying/service/impl/CatalogSaveValidationTest.java", [[31, ["    @BeforeEach void fixtures() {", "        when(dishes.save(any(Dish.class))).thenAnswer(call -> { call.<Dish>getArgument(0).setId(10L); return true; });"]], [53, ["    void reject(DishDTO d, SetmealDTO m) {", "        assertThrows(BusinessException.class, () -> dishApp.create(1L,d));", "        assertThrows(BusinessException.class, () -> dishApp.update(1L,d));", "        assertThrows(BusinessException.class, () -> mealApp.create(1L,m));", "        assertThrows(BusinessException.class, () -> mealApp.update(1L,m));", "        verify(dishes,never()).save(any()); verify(dishes,never()).updateById(any(Dish.class));", "        verify(meals,never()).save(any()); verify(meals,never()).updateById(any(Setmeal.class));", "        verifyNoInteractions(flavors); verify(details,never()).deleteBySetmeals(anyList());", "    }", "    @ParameterizedTest @ValueSource(strings={\"-0.01\",\"0.001\",\"99999999.991\",\"100000000\",\"1E+20\"})", "    void rejectsUnrepresentableMoneyWithoutWrites(String amount) {", "        var d=dish(); var m=meal(); d.setPrice(new BigDecimal(amount)); m.setPrice(new BigDecimal(amount)); reject(d,m);", "    }", "    @ParameterizedTest @ValueSource(strings={\"0\",\"0.01\",\"99999999.99\",\"1.000\",\"1E+2\"})", "    void acceptsExactMoneyAndStoppedComponents(String amount) {", "        var d=dish(); var m=meal(); d.setPrice(new BigDecimal(amount)); m.setPrice(new BigDecimal(amount));", "        dishApp.create(1L,d); dishApp.update(1L,d); mealApp.create(1L,m); mealApp.update(1L,m);", "        verify(dishes).save(argThat(e -> e.getPrice().compareTo(new BigDecimal(amount))==0));"]]]], "stop": ["src/test/java/com/codeying/service/impl/TrustedOrderChargingTest.java", [[153, ["    @Test void missingBothOrNonpositiveProductAndStoppedOrMissingCatalogRefused() {", "        var cart = item(\"18.00\",1); prepare(cart);", "        cart.setDishId(null); assertThrows(OrderBusinessException.class,()->service.submit(7L,body()));", "        cart.setDishId(0L); assertThrows(OrderBusinessException.class,()->service.submit(7L,body()));", "        cart.setDishId(10L); cart.setSetmealId(11L); assertThrows(OrderBusinessException.class,()->service.submit(7L,body()));", "        cart.setSetmealId(null); when(dishes.getById(10L)).thenReturn(null);", "        assertThrows(OrderBusinessException.class,()->service.submit(7L,body()));", "        var stopped = new Dish(); stopped.setStatus(0); when(dishes.getById(10L)).thenReturn(stopped);", "        assertThrows(OrderBusinessException.class,()->service.submit(7L,body()));", "        verifyNoInteractions(orders,details); verify(carts,never()).clearForUser(any());", "    }"]]]]};
+const $=id=>document.getElementById(id);
+const icons={book:'M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21',moon:'M21 13A9 9 0 1 1 11 3A7.5 7.5 0 0 0 21 13Z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0',arrow:'M3 12h17m-7-7 7 7-7 7',next:'M9 5l7 7-7 7',check:'M4 12l5 5L20 6',cross:'M6 6l12 12M18 6L6 18',compare:'M3 4h18v16H3zM3 10h18m-12 0v10m6-10v10',info:'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 11v5m0-9v.5',code:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16'};
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
+$('book').innerHTML=icon('book')+'源码索引';$('close').innerHTML=icon('cross');$('limits').insertAdjacentHTML('afterbegin',icon('info'));
+function theme(d){document.documentElement.classList.toggle('dark',d);$('theme').innerHTML=icon(d?'sun':'moon');$('theme').ariaLabel=d?'切换到浅色':'切换到深色'}
+theme(matchMedia('(prefers-color-scheme:dark)').matches);
+for(let i=0;i<105;i++)$('spice').insertAdjacentHTML('beforeend','<circle cx="'+(49+i*47%230)+'" cy="'+(84+i*i*13%61)+'" r="'+(i%4*.42+.5)+'" stroke="none" fill="'+(i%3?'#a23d20':'var(--porcelain)')+'"/>');
+for(let i=0;i<60;i++)$('hatch').insertAdjacentHTML('beforeend','<path d="M'+(34+i*4.4)+' 202l'+(i-30)*.48+' -'+(26+Math.abs(30-i)*1.7)+'" stroke-width=".85" opacity=".55"/>');
+
+const labels={entry:'新增入口与起售接口',dto:'请求字段与金额范围',flavor:'口味值的类型',create:'新增、默认状态与异常',validate:'金额与分类的顺序',id:'自增主键',save:'删除、过滤与批存',delete:'删除委托',mapper:'删除条件',result:'响应对象',error:'菜品异常',base:'业务异常基类',handler:'异常响应',user:'用户端列表',query:'列表筛选',cart:'可售性校验',order:'提交订单',price:'订单计价',test:'金额测试与模拟编号',stop:'停售订单测试'};
+const cases=[
+['保留微辣','18 元 · 辣度含微辣','新增一份微辣酸辣汤','辣度 · 微辣'],
+['清空口味','列表改为 []','把口味列表清空','空列表 []'],
+['过滤空白名','仅空白名 → 再添微辣','先填空白名，再加有效项','「   」＋ 辣度 · 微辣'],
+['改动最后一位','18.000 → 18.001 元','只改小数点后第三位','辣度 · 微辣'],
+['主菜保存冲突','模拟重复键异常','让主菜保存抛出异常','辣度 · 微辣']];
+let current=0,mixed=false,high=true,view=0,step=0;
+const historyMap={},num=n=>'0'+(n+1),blank=()=>current===2&&!mixed,key=()=>blank()?'blank':current===3&&!high?'low':String(current),state=()=>historyMap[key()]??={answers:[],shown:false},bad=()=>current===3&&high,dup=()=>current===4,failed=()=>bad()||dup(),amount=()=>current===3?(high?'18.001':'18.000'):'18';
+const seen=i=>!!historyMap[i]?.shown,verified=i=>seen(i)&&(i!==2||seen('blank')),score=()=>cases.filter((_,i)=>verified(i)).length;
+const escapeCode=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function nav(){
+$('side').innerHTML='<div class="between sidehead"><h2>五条路径</h2><span class="small">已验证 '+score()+' / 5</span></div><div class="meter">'+cases.map((c,i)=>'<i class="'+(verified(i)?'done':'')+'"></i>').join('')+'</div>'+cases.map((c,i)=>'<button data-act="case" data-n="'+i+'" class="nav" aria-current="'+(i===current)+'"><span class="mono">'+num(i)+'</span><span><strong>'+c[0]+'</strong><small>'+c[1]+'</small></span>'+(verified(i)?icon('check'):i===current?icon('next'):'')+'</button>').join('')+'<div class="compare"><button data-act="compare">'+icon('compare')+'对照已验证路径</button></div>';
+$('mobile').innerHTML='<select aria-label="切换路径" id="switch">'+cases.map((c,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+num(i)+'　'+c[0]+(verified(i)?'　✓':'')+'</option>').join('')+'</select><button data-act="compare">'+icon('compare')+'对照 '+score()+'/5</button>';
+}
+function questions(){
+const selling=['新增后，顾客能直接下单吗？',['能','不能'],1,'没有填写 status，实体会取 0。订单计价只接受 1。',2],
+id=['成功响应里有新菜品编号吗？',['有','没有'],1,'服务内部读取 entity.getId()，控制器却调用无参 success()。',5],
+writes=['口味服务会执行哪些写入？',['都不调','只调删除','先删再批存'],current===1||blank()?1:2,blank()?'先调删除，跳过空白名。待存列表为空，不调 saveBatch。':current===1?'第 209 行先删，第 210 行才检查空列表并返回。':'第 209 行先删，第 220 行批存 1 项。',4];
+if(current===0)return [selling,id,writes];
+if(current===1)return [writes,['空列表在哪一步返回？',['主菜保存前','删除之后','批存之后'],1,'return 只离开 saveFlavors，外层 create 正常结束。',4],id];
+if(current===2)return [['空白名会让整次新增失败吗？',['会','不会'],1,'三个空格不算文本，continue 跳过本项。',4],['过滤后有几条口味待批存？',['0 条','1 条','2 条'],blank()?0:1,blank()?'待存列表仍为空，批存方法不会被调用。':'后面的辣度仍会加入 list，value 是字符串。',4],writes];
+if(current===3)return [['去掉尾零后，scale（小数位数）是多少？',['0','2','3'],high?2:0,high?'最后一位是 1，没有尾零可以去掉。':'18.000 去尾零得到 18，小数位数为 0。',1],['会按编号查询分类吗？',['会','不会'],high?1:0,high?'第 200 行已经抛异常，走不到第 202 行。':'有效小数位不超过 2，继续查分类并检查 type。',1],['这次会调用哪些写入？',['都不调','仅主菜','主菜、删、批存'],high?0:2,high?'金额校验在构造实体之前，更早于所有写入。':'分类有效，主菜正常保存后，先删口味再批存微辣。',high?1:4]];
+return [['最后尝试的是哪项写入？',['都没尝试','主菜保存','口味删除'],1,'save 被调用了，随后抛错。',3],['还会进入口味方法吗？',['会','不会'],1,'catch 中再次 throw，第 78 行不会执行。',3],['响应会给出什么消息？',['成功','菜品名称已存在','商品已停售'],1,'全局处理器读取菜品业务异常的消息。',5]];
+}
+function params(){
+let c=cases[current],flavors=[{name:'辣度',value:'["微辣"]'}];
+if(current===1)flavors=[];if(blank())flavors=[];if(current===2)flavors.unshift({name:'   ',value:'["微辣"]'});
+let payload=JSON.stringify({name:'酸辣汤',categoryId:1,price:'PRICE',flavors},null,2).replace('"PRICE"',amount());
+return '<div class="between"><span class="tag">路径 '+num(current)+' / 05</span><code class="endpoint flex"><b>POST</b> /admin/dish</code></div><h2 class="intro">'+c[2]+'</h2><div class="params"><div><span>价格</span>'+(current===3?['18.000','18.001'].map((a,i)=>'<button class="toggle" data-act="money" data-n="'+i+'" aria-pressed="'+(high===!!i)+'">'+a+'</button>').join(' '):'<b>¥ 18</b>')+'</div><div><span>口味</span>'+(current===2?['仅空白名','再添微辣'].map((v,i)=>'<button data-act="mix" class="toggle" data-n="'+i+'" aria-pressed="'+(mixed===!!i)+'">'+v+'</button>').join(' '):'<b>'+c[3]+'</b>')+'</div><div><span>起售状态</span><b>未填</b></div></div>'+(current===2?'<p class="small" style="margin-top:8px">两种输入分别猜一次，看看哪一步改变了。</p>':'')+(dup()?'<p class="status">假设 dishService.save 抛出 DuplicateKeyException。</p>':'')+'<details class="payload" '+''+'><summary>查看请求体'+(current===2?' · 首项 name 是三个空格':'')+'</summary><pre>'+escapeCode(payload)+'</pre><p class="small">示例假设分类 1 存在且 type 为 1。value 是装着数组文本的字符串。请求里没有 status。</p>'+refs('dto','flavor')+'</details>';
+}
+function guess(){
+const s=state();return '<button class="sleuth" data-act="source" data-key="'+(current===3?'validate':current===4?'create':current===0?'entry':'save')+'">'+icon('book')+'先查这段源码</button><div id="quiz">'+questions().map(([q,opts],i)=>'<div class="question" role="group" aria-label="'+q+'"><strong>'+q+'</strong><div class="choices">'+opts.map((o,j)=>'<button class="choice" data-act="answer" data-i="'+i+'" data-n="'+j+'" aria-pressed="'+(s.answers[i]===j)+'">'+o+'</button>').join('')+'</div></div>').join('')+'</div><div class="between action"><span class="small" id="count" aria-live="polite"></span><button class="primary" data-act="verify">验证猜想 '+icon('arrow')+'</button></div>';
+}
+function count(){const n=state().answers.filter(a=>a!==undefined).length;$('count').textContent=n===3?'已选完，看看源码怎么说':'先猜一猜　'+n+' / 3'}
+function refs(...ids){return '<div class="refs">'+ids.map(k=>'<button class="ref" data-act="source" data-key="'+k+'">'+icon('code')+'<span>'+sources[k][0].split('/').pop()+' : '+sources[k][1].map(([a,b])=>a+'–'+(a+b.length-1)).join(', ')+'</span></button>').join('')+'</div>'}
+function steps(){
+const fail=failed(),invalid=bad(),empty=current===1||blank();
+return [
+['接收','进入','谁把请求交给服务？','类上的 /admin/dish 与方法上的 @PostMapping 合起来就是新增入口。@RequestBody 把请求体读进 DishDTO，@Valid 触发校验。管理员编号从请求属性取，随后调用服务。','把 DishDTO 当作带字段类型的 dataclass。getName() 类似读 body.name。这里管理员已登录，跳过 adminId == null 的提前返回。',['entry','dto']],
+['校验',invalid?'抛异常':'通过',invalid?'先拒绝金额，没查分类':'先验金额，再读分类','DTO 上的上下界是 0 和 99999999.99。服务还会去掉金额尾零再看 scale。'+(invalid?'18.001 的 scale 是 3，超过 2，第 200 行抛出异常。':'本例 '+amount()+' 的 scale 去尾零后是 0。第 202 行才按编号查分类，要求存在且 type 为 1。'),'用 Decimal 理解精确小数。18.000 去尾零变 18，18.001 保留三位。这里没有四舍五入。throw 类似 raise，会立即离开当前执行路径。',['dto','validate','create']],
+['赋值',invalid?'未到达':'状态 0',invalid?'没有创建实体':'没填起售状态，得到 0',invalid?'第 61 行的 validateCatalog 没有正常返回，连下一行 new Dish() 也没执行。':'第 68 行的条件是 status 是否为 null。为真取问号后的 0，否则沿用请求值。另一个起售接口把 1 标为起售、0 标为停售。','这句三元表达式可以读成 0 if status is None else status。'+(invalid?'本次在调用它之前已抛异常。':'它只给内存里的对象赋值，后面才尝试保存。'),['create','entry']],
+['主菜',invalid?'未调用':dup()?'抛异常':'调 save',invalid?'没有调用保存':dup()?'调用过，但抛出了重复键异常':'从主菜实体读取编号',invalid?'校验异常越过了第 74 行。':dup()?'第 74 行调用 save，第 75–76 行捕获重复键异常，包装成 DishBusinessException，保留原异常。没有执行第 78 行。':'Dish 的主键标注 AUTO。正常路径假定保存回填了非空编号，第 78 行取 entity.getId() 传给口味方法。这里没有检查 save 的布尔返回值。',invalid?'前面已经 raise，后面的 try 块都不会进入。':dup()?'catch 类似 except。这里相当于 raise DishBusinessException(...) from e，不能接着执行 saveFlavors。':'类似把可变对象传入 save，再读它的 id 属性。测试替身会手动填入 10，这不是本次真实编号。',['create',...(dup()?['error','base']:['id','test'])]],
+['口味',fail?'未调用':empty?'只删':'删＋批存',fail?'两项口味写入都没调用':blank()?'列表非空，却没有有效口味':empty?'先调删除，才发现列表为空':current===2?'跳过空白名，保留下一项':'把微辣关联到新编号',fail?'服务没有走到第 78 行，deleteByDishes 和 saveBatch 都不会执行。':'第 209 行调用 deleteByDishes，传入只装有主菜编号的列表。'+(blank()?'第 210 行看见列表有 1 项，继续遍历。第 213 行跳过空白名，第 220 行待存列表为空，未调用批存。':empty?'第 210 行直接 return，不会调用 saveBatch。':'遍历时，null 项或名字没有非空白字符的项会被跳过。第 215–218 行复制编号、名和值。第 220 行对剩余 1 项调用 saveBatch。'),fail?'异常使函数调用被跳过。没有进入函数，和进入后发现空列表返回，结果不同。':blank()?'原列表有一项，执行 continue 后，没有任何元素被 append 到新列表。':empty?'像先执行 delete([dish_id])，再判断 if not flavors: return。只退出当前函数。':'continue 和 Python 一样，只跳过当前循环。把通过检查的元素 append 到新列表，列表非空才批存。',['create','save','delete','mapper']],
+['响应',fail?'业务失败':'成功',fail?'异常由全局处理器接住':'内部有编号，返回值里没有',fail?'DishBusinessException 继承 BusinessException。全局处理器调用 badRequest(e.getMessage())，构造 code=0、success=false、data=null 的对象。':'服务的 create 返回 void。控制器第 52 行调用 success()，得到 code=1、success=true、message 和 msg 为“成功”的对象。三参构造器没给 data 赋值，因此它是 null。',fail?'像在外层 except BusinessException 后返回统一错误对象。控制器原来的 return success() 被跳过。':'类似 Python 函数修改对象后隐式返回 None。外层自己创建成功对象，没有把实体或 id 放进去。',['entry','result',...(fail?['error','handler']:[])]]
+]}
+function outcome(i,h=true,onlyBlank=blank()){
+if(i===3&&h)return ['金额校验就停了','金额必须为0到99999999.99且最多两位有效小数','无写入调用 · 未查分类'];
+if(i===4)return ['主菜保存时中断','菜品名称已存在','save 抛异常 → 两项口味写入都未调用'];
+return ['新增成功，顾客仍不能下单','响应没有新编号。默认状态为 0，下单要求 1。',onlyBlank?'save → deleteByDishes → 跳过空白名，不批存':i===1?'save → deleteByDishes → 空列表返回，跳过批存':'save → deleteByDishes → saveBatch（1 项）'];
+}
+function trace(){
+const s=steps(),t=s[step];
+return '<div class="between"><h3>六步复习与 Python 类比</h3><span class="small">点步骤或用 ← → 键</span></div><div class="stages">'+s.map(([a,b],i)=>(i?icon('arrow'):'')+'<button class="stage '+(b.startsWith('未')?'skipped':b==='抛异常'?'fail':'')+'" data-act="step" data-n="'+i+'" aria-pressed="'+(step===i)+'">'+(i+1)+' '+a+'<small>'+b+'</small></button>').join('')+'</div><div class="teach"><div class="between"><strong>'+t[2]+'</strong><div><button class="toggle" data-act="view" data-n="0" aria-pressed="'+!view+'">Java 原理</button> <button class="toggle" data-act="view" data-n="1" aria-pressed="'+!!view+'">Python 类比</button></div></div><p>'+t[3+view]+'</p>'+refs(...t[5])+'</div>';
+}
+// 每一帧都指向内嵌的固定版本原文。调用状态从当前帧之前的事件推导。
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let frame=0,frames=[],timer=null,running=false,orderMode=false,epoch=0,delay=3600;
+const symbols={play:'M7 4l13 8-13 8z',pause:'M8 5v14M16 5v14',prev:'M5 5v14M19 5L8 12l11 7Z',nextFrame:'M19 5v14M5 5l11 7-11 7Z',replay:'M3 11a9 9 0 1 1 2 7M3 4v7h7',open:'M14 4h6v6M20 4l-9 9M10 5H4v15h15v-6',cursor:'M6 4l9 8-9 8'};
+Object.assign(icons,symbols);
+function program(){
+ const f=[],push=(group,file,line,title,explain,watch,write='',signal='')=>f.push({group,file,line,title,explain,watch,write,signal});
+ if(orderMode){
+  push(0,'order',151,'从顾客的订单重新出发','假设购物车已有这道单品，提交时前置检查通过。这里另调计价方法，新增接口早已结束。','submit → price');
+  push(1,'price',45,'按购物车里的编号重新查菜','订单读取当前菜品。假设这份汤仍在库中，且管理员还没有改过起售状态。','dish.status = 0');
+  push(2,'price',47,'停售，订单计价在这里中断','要求状态为 1，实际为 0。抛出“商品已停售”，不会执行下一行的取价。本段只追踪到这个判断。','0 ≠ 1 → throw','','stop');
+  return f;
+ }
+ const size=current===1?0:current===2&&mixed?2:1;
+ push(0,'entry',51,'接收酸辣汤的新增请求','管理员编号已取到，控制器把请求体交给服务的 create。跟着这一行进入方法。','price = '+amount()+'　口味 '+size+' 项');
+ push(1,'create',61,'先看金额，再查分类','菜名、分类编号和价格都不为空。进入 validateCatalog，此时还没有构造菜品实体。','price = '+amount());
+ push(1,'validate',199,bad()?'有效小数有三位':'去掉尾零，再数小数位',bad()?'金额没超过上限，但末尾是 1，去不掉。条件为真，下一步进入抛错分支。':amount()+' 去尾零后是 18。小数位数为 0，不触发金额错误。',bad()?'scale = 3　3 > 2':'scale = 0　0 ≤ 2');
+ if(bad()){
+  push(1,'validate',200,'金额校验抛错，跳出新增方法','第 202 行的分类查询都没到。构造实体、主菜保存和两项口味写入全部跳过，转到异常处理器。','throw → 跳过分类与写入','','stop');
+ }else{
+  push(1,'validate',202,'这时才查分类','按示例编号读取分类。假设查到了，而且下一行检查的 type 为 1，校验正常返回。','category.type = 1');
+  push(2,'create',68,'没传状态，把 0 写进实体','条件判断为真，取问号后面的 0。这里改的是内存中的 Dish，还没调用保存。','status　null → 0');
+  push(3,'create',74,dup()?'调用保存时抛出重复键异常':'调用主菜保存',dup()?'这一行确实被调用了，但没有正常返回。沿 catch 分支走，别把调用计成写入成功。':'假设 save 正常回填非空编号。后面通过 entity.getId() 读取它，源码没有给出本次真实编号。',dup()?'DuplicateKeyException':'entity.id → 已回填',dup()?'fault':'main',dup()?'fault':'');
+  if(dup()){
+   push(3,'create',76,'换成菜品异常，再次抛出','第 75 行捕获重复键异常，保留原异常并抛出“菜品名称已存在”。跳过第 78 行的整个口味方法。','throw → 跳过口味','','stop');
+  }else{
+   push(4,'create',78,'编号传给了谁？','新编号和口味列表一起传入 saveFlavors。编号将用来关联口味。','entity.id → dishId');
+   push(4,'save',209,'先按新编号调用删除','即使是新菜，甚至列表为空，也先调 deleteByDishes。这里看不出实际删了几行。','deleteByDishes([dishId])','del');
+   if(!size){
+    push(4,'save',210,'空列表，提前退出口味方法','flavors 为空，return 只结束 saveFlavors。外层 create 能正常返回，循环和批存都跳过。','isEmpty = true → return','','skip');
+   }else{
+    push(4,'save',210,'列表有 '+size+' 项，进入循环','此处只看列表是否为空，还没有判断每一项的名字。','flavors.size = '+size);
+    if(current===2)push(4,'save',213,'第 1 项只有空格，跳过本轮',blank()?'三个空格没有有效文本。continue 后已没有下一项，去第 220 行检查待存列表。':'三个空格没有有效文本。continue 只跳过当前项，下一轮仍会检查“辣度”。','hasText("   ") = false','','skip');
+    if(!blank()){
+     push(4,'save',213,'第 '+(mixed&&current===2?2:1)+' 项有名字，继续处理','“辣度”有文本，跳过条件为假。接下来把主菜编号、名字、值复制到新的口味对象。','hasText("辣度") = true');
+     push(4,'save',218,'微辣进入待存列表','list.add 只改变内存中的列表。现在有 1 项，尚未调用批存。','list.size　0 → 1');
+    }
+    push(4,'save',220,blank()?'待存列表空，跳过批存':'调用批存，参数只有 1 项',blank()?'原列表有一项，过滤后却是零项。条件为假，saveBatch 不调用。口味方法正常结束。':'待存列表非空，调用一次 saveBatch，传入辣度这一项。这里数的是方法调用和参数。',blank()?'list.size = 0 → 跳过':'saveBatch　1 项',blank()?'':'batch',blank()?'skip':'');
+   }
+   push(5,'entry',52,'回到控制器，调用无参成功方法','create 的返回类型是 void。控制器没有拿到实体，也没有向 success 传入编号。','create → success()');
+   push(5,'result',50,'新增结束，响应不带新编号','三参构造器没有设置 data。此时菜品仍是停售状态，想判断能否下单，切到上方的“顾客下单”。','code = 1　data = null','','end');
+  }
+ }
+ if(failed()){
+  push(5,'handler',33,'转入全局异常处理器','菜品异常继承 BusinessException。这里用异常消息调用 badRequest，控制器的成功返回已被跳过。','异常消息 → badRequest');
+  push(5,'result',66,'返回业务失败，没有新编号',bad()?'失败原因是金额精度。没有查分类，也没有调用写入。':'消息为“菜品名称已存在”。只有主菜保存被调用并抛错，口味方法未进入。','code = 0　data = null','','end');
+ }
+ return f;
+}
+function freeze(){
+ epoch++;clearTimeout(timer);timer=null;running=false;
+ if($('runner')){ $('runner').classList.remove('playing');$('runner').getAnimations({subtree:true}).forEach(a=>a.finish());syncPlay() }
+}
+function syncPlay(){
+ if(!$('play'))return;
+ const last=frame===frames.length-1;
+ $('play').innerHTML=icon(running?'pause':last?'replay':'play')+(running?'暂停':last?'重播':frame?'继续':'播放');
+ $('play').setAttribute('aria-pressed',running);
+ $('runState').textContent=running?'播放中':last?'已结束':frame?'已暂停':'待播放';
+}
+function schedule(){
+ clearTimeout(timer);let id=++epoch;
+ timer=setTimeout(()=>{if(id!==epoch||!running)return;frame++;if(frame===frames.length-1){running=false;timer=null}paintFrame();if(running)schedule()},delay);
+}
+function togglePlay(){
+ if(running){freeze();return}
+ if(frame===frames.length-1){frame=0;paintFrame(true)}
+ running=true;$('runner').classList.add('playing');syncPlay();schedule();
+}
+function seek(n){freeze();frame=Math.max(0,Math.min(n,frames.length-1));paintFrame()}
+function player(){
+ return '<div id="runner" role="region" aria-label="逐行跟读" tabindex="0"><div class="between runTop"><h3>逐行跟读</h3><div class="modes"><button class="toggle" data-act="mode" data-n="0" aria-pressed="true">菜品新增</button>'+(failed()?'':'<button class="toggle" data-act="mode" data-n="1" aria-pressed="false">顾客下单</button>')+'</div></div><div id="lane"></div><div class="runTools"><button data-act="back" id="back" aria-label="上一步">'+icon('prev')+'</button><button class="start" id="play" data-act="play"></button><button data-act="forward" id="forward" aria-label="下一步">'+icon('nextFrame')+'</button><span class="mono" id="frameCount"></span><span id="runState"></span><select aria-label="播放速度" id="speed"><option value="5200">慢速</option><option value="3600" selected>常速</option><option value="1800">快速</option></select></div><input type="range" id="scrub" min="1" step="1" aria-label="定位执行步骤"><div id="frameBody"></div><div id="ledger"></div><div class="runnerHint"><span id="motionText"></span><button class="accent" data-act="pivot" id="pivot"></button></div></div>';
+}
+function setupRun(){
+ freeze();frames=program();frame=0;delay=+$('speed').value;
+ $('scrub').max=frames.length;
+ document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',Boolean(+b.dataset.n)===orderMode));
+ const names=orderMode?['提交','查菜','状态检查']:['接收','校验','赋值','主菜','口味','响应'];
+ const route=[...new Set(frames.map(f=>f.group))];
+ const halt=frames.find(f=>f.signal==='stop');
+ const bridge=halt&&!orderMode?'<svg id="bridge" aria-hidden="true" viewBox="0 0 100 25" style="width:'+((5-halt.group)*20)+'%" preserveAspectRatio="none"><path d="M0 24C4 -4 96 -4 100 24" vector-effect="non-scaling-stroke" pathLength="1"/></svg>':'';
+ $('lane').classList.toggle('detour',!!bridge);
+ $('lane').style.setProperty('--cols',names.length);
+ $('lane').innerHTML='<div class="rail"><i id="travel"></i>'+bridge+'<i id="token"></i></div>'+names.map((name,i)=>'<button data-act="node" data-n="'+i+'" '+(!route.includes(i)?'disabled title="这条路径跳过此步"':'')+'><span>'+(route.includes(i)?i+1:'×')+'</span>'+name+'</button>').join('');
+ paintFrame(true);
+}
+function paintFrame(reset=false){
+ const f=frames[frame],past=frames.slice(0,frame+1),last=frame===frames.length-1;
+ const stop=past.find(x=>x.signal==='stop'),allWrites=past.map(x=>x.write);
+ $('runner').classList.toggle('playing',running);
+ $('runner').classList.toggle('stopped',!!stop);
+ $('lane').classList.toggle('reset',reset);
+ const nodes=[...document.querySelectorAll('#lane button')];
+ nodes.forEach((b,i)=>{b.classList.toggle('visited',past.some(x=>x.group===i));b.classList.toggle('halt',stop?.group===i);b.setAttribute('aria-current',i===f.group?'step':'false')});
+ const progress=f.group/(nodes.length-1)*100+'%';
+ const crossing=!!stop&&!orderMode&&f.group===5;
+ $('lane').classList.toggle('crossing',crossing);
+ $('travel').style.width=crossing?stop.group*20+'%':progress;$('token').style.left=progress;
+ $('back').disabled=!frame;$('forward').disabled=last;$('frameCount').textContent=(frame+1)+' / '+frames.length;$('scrub').value=frame+1;$('scrub').setAttribute('aria-valuetext',(frame+1)+'，'+f.title);
+ const [path,blocks]=sources[f.file],file=path.split('/').pop();
+ const [start,lines]=blocks.find(([a,l])=>f.line>=a&&f.line<a+l.length);
+ const raw=lines[f.line-start].trim();
+ const label={stop:'抛出异常',skip:'跳过',end:'构造响应',fault:'保存抛错'}[f.signal]||'当前行';
+ $('frameBody').innerHTML='<div class="between lineTop"><button data-act="focusSource" class="mono">'+file+' · L'+f.line+icon('open')+'</button><span>'+label+'</span></div><div class="focusLine">'+icon('cursor')+'<code>'+escapeCode(raw)+'</code></div><div class="why"><strong>'+f.title+'</strong><span class="mono">'+escapeCode(f.watch)+'</span></div><p>'+f.explain+'</p>';
+ $('ledger').innerHTML=orderMode?'<span>独立的订单请求 · 不执行新增写入</span>':[['main','主菜保存'],['del','口味删除'],['batch','口味批存']].map(([id,name])=>{
+ const err=id==='main'&&allWrites.includes('fault'),yes=allWrites.includes(id),skipped=stop||allWrites.includes('fault')||past.some(x=>x.signal==='skip'&&[210,220].includes(x.line));
+ const state=err?'抛错':yes?id==='batch'?'已调 1 项':'已调用':skipped?'未调用':'未到达';
+ return '<div class="'+(err?'wrong':yes?'right':'')+((f.write===id||err&&f.write==='fault')?' changed':'')+'"><span>'+name+'</span><b>'+state+'</b></div>'}).join('');
+ $('motionText').textContent=reduced.matches?'已减弱动效 · 可用左右键单步':'空格播放或暂停 · ← → 单步';
+ $('pivot').textContent=stop?'回到抛错行':orderMode?'回到提交':current===3?'定位金额判断':current===4?'定位保存调用':'定位口味分支';
+ syncPlay();
+}
+function runAction(act,b){
+ switch(act){
+ case 'back':seek(frame-1);break;
+ case 'forward':seek(frame+1);break;
+ case 'play':togglePlay();break;
+ case 'mode':if(orderMode!==Boolean(+b.dataset.n)){orderMode=!!+b.dataset.n;setupRun()}break;
+ case 'node':seek(frames.findIndex(f=>f.group===+b.dataset.n));break;
+ case 'pivot':{
+ let target=frames.slice(0,frame+1).findIndex(f=>f.signal==='stop');
+ if(target<0)target=orderMode?0:frames.findIndex(f=>f.line===(current===3?199:current===4?74:current===2?213:210));
+ seek(target);break}
+ case 'focusSource':{const f=frames[frame];freeze();source(f.file,f.line);break}
+ }
+}
+document.addEventListener('input',e=>{if(e.target.id==='scrub')seek(+e.target.value-1)});
+document.addEventListener('change',e=>{if(e.target.id==='speed'){delay=+e.target.value;if(running)schedule()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)freeze()});
+reduced.addEventListener('change',()=>{freeze();if($('runner'))paintFrame(true)});
+document.addEventListener('keydown',e=>{
+ if(!$('runner')||$('modal').open||!e.target.closest('#runner')||e.target.matches('select,input')||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='Home'||e.key==='End'){
+ e.preventDefault();seek(e.key==='Home'?0:e.key==='End'?frames.length-1:frame+(e.key==='ArrowLeft'?-1:1));
+ if(e.target.disabled)$('runner').focus({preventScroll:true});
+ }else if(e.code==='Space'){e.preventDefault();if(!e.repeat)togglePlay()}
+});
+
+function result(){
+const q=questions(),s=state(),n=q.filter((a,i)=>s.answers[i]===a[2]).length,[title,msg,log]=outcome(current,high);
+return player()+'<div class="brief"><div class="between"><strong>'+title+'</strong><b class="accent">'+n+'/3</b></div><p>'+(failed()?'业务错误消息「'+msg+'」。没有新增成功的菜品，也没有返回新编号。':msg)+'</p><p class="mono small" style="text-wrap:balance">'+log+'</p></div><div class="review">'+q.map(([question,opts,answer,why,target],i)=>'<div class="row"><span>'+question+'</span><b class="'+(answer===s.answers[i]?'right':'wrong')+'">你选了「'+opts[s.answers[i]]+'」'+(answer===s.answers[i]?' ✓':' → 应选「'+opts[answer]+'」')+'</b><small>'+why+' <button class="accent" data-act="jump" data-n="'+target+'">复习第 '+(target+1)+' 步 ↘</button></small></div>').join('')+'</div><div class="section" id="trace">'+trace()+'</div><details class="proof" '+(!failed()?'open':'')+'><summary>顾客侧另查一条链，为什么不能下单？</summary><p>'+(failed()?'这次新增失败，不能推断已有同名菜的状态。下面追踪的是新增成功、仍为 0 的单品。':'新增请求到响应为止。下面是顾客之后发起的独立操作。')+'</p><p>用户列表传入状态 1，查询按状态过滤。购物车可售性检查也要求 1。即使购物车里已有这道菜，提交订单时 submit 仍调用 charging.price，重新查菜品。第 47 行发现状态不为 1 就抛出“商品已停售”。改成 1 只能通过这一关。</p>'+refs('user','query','cart','order','price','stop')+'</details><div class="between action"><button data-act="redo" class="outline">重猜本题</button><button class="primary" data-act="'+(current===3&&!high&&!seen(3)?'raise':current===2&&!verified(2)?'other':score()===5?'compare':'next')+'">'+(current===3&&!high&&!seen(3)?'改成 18.001 元':current===2&&!verified(2)?(mixed?'只留空白名':'再添微辣'):score()===5?'对照五条路径':'下一条未验证路径')+icon('arrow')+'</button></div>';
+}
+function render(scroll=false){
+freeze();orderMode=false;nav();$('lab').innerHTML=params()+(state().shown?result():guess());if(!state().shown){count();frame=0;frames=[]}else setupRun();
+if(scroll){$('lab').focus({preventScroll:true});(innerWidth<=760?$('mobile'):$('lab')).scrollIntoView({block:'start'})}
+}
+function show(title,body){freeze();$('mtitle').textContent=title;$('content').innerHTML=body;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
+function source(k,lineNo=0){
+let [path,blocks]=sources[k];show('源码索引 · 30e3c51','<select id="sourceList" aria-label="选择源码片段">'+Object.keys(labels).map(j=>'<option value="'+j+'" '+(j===k?'selected':'')+'>'+labels[j]+'</option>').join('')+'</select><p class="small mono" style="margin-top:12px">'+path+'</p><div class="listing">'+blocks.map(([a,lines])=>lines.map((l,i)=>'<div class="line '+(lineNo?(lineNo===a+i?'mark activeLine':''):/stripTrailingZeros|entity.setStatus|dishService.save|saveFlavors\(|deleteByDishes|saveBatch|return ApiResult.success\(|dish.getStatus|charging.price|throw new DishBusinessException\("菜品名称/.test(l)?'mark':'')+'"><em>'+(a+i)+'</em><code>'+escapeCode(l)+'</code></div>').join('')).join('<div class="line"><em>⋯</em><code>　</code></div>')+'</div><p class="small">后端目录下的原文节选，左侧为文件行号。⋯ 表示中间省略了行。</p>');$('sourceList').focus({preventScroll:true});if(lineNo){const line=$('modal').querySelector('.activeLine');if(line)$('modal').scrollTop+=line.getBoundingClientRect().top-$('modal').getBoundingClientRect().top-$('modal').clientHeight*.43}}
+function limits(){show('这堂课能证明什么？','<h3>沿固定版本读调用顺序</h3><p>余味居 yuweiju-backend · <code>30e3c51538d0f128662e54d3f9a8d9c66fdbd388</code>。逐行跟读只停在关键语句，播放速度与实际耗时无关。仅推演单品新增与后续单品下单，不代表套餐逻辑。没有连接服务、发送请求、执行测试或读取数据库。</p><h3>正常路径的前提</h3><p>请求能绑定，管理员编号可用，分类存在且 type=1。假设主菜保存正常回填非空编号、后续调用和事务正常完成。重复键路径只假设指定调用抛错，不能倒推出具体冲突索引。</p><h3>方法调用与真实写入有多远？</h3><p>调用删除不代表删到了行。@Transactional 标在 create 上，不能单凭它断言本次提交或回滚。业务 code 不是 HTTP 状态码，Java 对象的 data 为 null 也不保证线上 JSON 出现这个字段。</p><h3>现有测试验证了哪些相邻情形？</h3><p>金额测试使用 1.000 与 0.001 等样本，用模拟保存写入编号 10。订单测试构造状态 0 并断言抛错。五道题是按同一份实现推演的场景。</p>'+refs('test','stop','create','result'))}
+function compare(){show('路径对照 · '+score()+' / 5','<p class="small">只展开已验证的答案。点击路径可回到题目。第 3 题两种输入都要验证。18.000 是第 4 题的对照值，18.001 才计入进度。</p>'+[0,1,'blank',2,'low',3,4].map(j=>{let i=j==='blank'?2:j==='low'?3:j,[title,msg,log]=outcome(i,j!=='low',j==='blank');return '<div class="compareitem"><button data-act="case" data-n="'+i+'" data-mixed="'+(j===2)+'" data-low="'+(j==='low')+'">'+num(i)+'　'+(i===2?(j==='blank'?'仅空白名':'空白名＋微辣'):i===3?(j==='low'?'18.000 元':'18.001 元'):cases[i][0])+' ↗</button>'+(seen(j)?'<p>'+title+'。'+msg+'</p><code>'+log+'</code>':'<p class="small">尚未验证</p>')+'</div>'}).join(''))}
+function choose(n,low=n===3&&!seen('low')&&!seen(3),mix=seen('blank')){current=n;mixed=mix;high=!low;step=bad()?1:dup()?3:current===0?2:4;render(innerWidth<=760||$('lab').getBoundingClientRect().top<0)}
+document.addEventListener('change',e=>{if(e.target.id==='switch')choose(+e.target.value);if(e.target.id==='sourceList')source(e.target.value)});
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;const {act,n,i}=b.dataset;
+if(b.closest('#runner')){runAction(act,b);if(b.disabled)$('runner').focus({preventScroll:true});return}
+switch(act){
+case 'theme':theme(!document.documentElement.classList.contains('dark'));break;
+case 'source':source(b.dataset.key||'entry');break;
+case 'close':$('modal').close();break;
+case 'limits':limits();break;
+case 'compare':compare();break;
+case 'case':$('modal').close();choose(+n,b.dataset.low===undefined?undefined:b.dataset.low==='true',b.dataset.mixed===undefined?seen('blank'):b.dataset.mixed==='true');break;
+case 'raise':choose(3,false);break;case 'other':choose(2,false,!mixed);break;case 'mix':if(mixed!==!!+n)choose(2,false,!!+n);break;case 'money':if(high!==!!+n)choose(3,!+n);break;
+case 'answer':state().answers[i]=+n;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));count();break;
+case 'verify':{let missing=questions().findIndex((a,i)=>state().answers[i]===undefined);
+if(missing>=0){$('count').innerHTML='<span class="status">第 '+(missing+1)+' 题还没选，先猜一个。</span>';$('quiz').children[missing].querySelector('button').focus();return}
+state().shown=true;step=bad()?1:dup()?3:current===0?2:4;render(true);$('runner').focus({preventScroll:true});break}
+case 'redo':delete historyMap[key()];render(true);break;
+case 'next':for(let j=1;j<=5;j++){let ix=(current+j)%5;if(!verified(ix)){choose(ix);break}}break;
+case 'jump':case 'step':case 'view':freeze();
+if(act==='view')view=+n;else step=+n;
+$('trace').innerHTML=trace();$('trace').querySelector(act==='view'?'.toggle[aria-pressed=true]':'.stage[aria-pressed=true]').focus({preventScroll:true});if(act==='jump')$('trace').scrollIntoView({block:'center'});break;
+}});
+document.addEventListener('keydown',e=>{if(e.target.matches('.stage')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?5:(step+(e.key==='ArrowRight'?1:5))%6;document.querySelectorAll('.stage')[next].click()}});
+render();
+</script></body></html>
+

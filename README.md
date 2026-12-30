@@ -34,9 +34,15 @@ python tools/skills.py list --mode auto
 
 `workflow` 要点名调用，`requires-runtime` 是需要专用环境的 p-stack Benny 自动化。其他条目可按来源点名。涉及特定插件、账户、子 Agent 或命令的步骤依赖当前 harness 的环境。例如 Matt Pocock 的工单相关流程需要项目的工单配置，p-stack 的 `bro` 还引用独立的上游项目。
 
-### 从另一个项目启动导读
+### 制作交互式源码教程
 
-在目标仓库的新会话中点名「用 `local/project-onboarding` 带我读取消攻击的输入路径」。共享入口指向 Home Repo 的解析器。新导读到阶段③ Scope Gate 暂停，等你选择范围。也可在 Home Repo 运行 `python tools/skills.py resolve local/project-onboarding` 核对入口。
+优先复制[四阶段提示词](docs/prompts/交互式源码教程.md)，填入读者、源码范围和想弄懂的一次操作。可直接试读余味居的[首轮样张](docs/examples/project-onboarding/yuweiju-A.html)和[逐行跟读版](docs/examples/project-onboarding/yuweiju-A-animated.html)。
+
+本分支归档了 `local/project-onboarding` V3.0 实验。两轮试读均选中手写提示词制作的 A 页，已停止开发，未合入 `main`。详见[验收记录与取舍](docs/V3.0-交互式教程改进方案.md)。本机共享入口仍使用主工作区版本。
+
+[静态检查器](skills/project-onboarding/scripts/check_html.py) 可独立运行，只需 Python 3.10+ 标准库。用 `python -B skills/project-onboarding/scripts/check_html.py <index.html> --repo <源码根目录>` 核对静态摘录及常见离线、隐私问题。脚本动态展示的源码需另行比对，页面交互需在浏览器中验证。
+
+旧离线页仍可打开。需要重建旧教材时，在单独检出目录使用本地标签 `project-onboarding-v2.1-archive` 的实现。标签不含本地教材和记录，新入口不转换旧索引。
 
 `local` 只发现一级目录 `skills/*/SKILL.md`，按头部 `name`（缺省用目录名）点名调用。跨来源同名用完整 ID 区分，同一本地来源重名会报错。安装测试用 `python tools/skills.py install --home "临时 用户目录"` 指向隔离目录。
 

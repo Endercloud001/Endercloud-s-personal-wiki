@@ -15,7 +15,7 @@
 
 ## 1. 导师给了关键解法，成绩丢失了提示程度
 
-[Standard 流程](../skills/project-onboarding/SKILL.md)要求读者能独立追踪陌生路径、判断修改影响并提出验证办法。回看第七章带读，三个动作的证据强度不同。
+Standard 流程（`7260b66:skills/project-onboarding/SKILL.md`）要求读者能独立追踪陌生路径、判断修改影响并提出验证办法。回看第七章带读，三个动作的证据强度不同。
 
 | 环节 | 读者实际完成 | 导师已给的线索 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@
 
 ## 2. 答案沿用源码的排版，自动检查漏掉了内部横滚
 
-[guide.py](../skills/project-onboarding/scripts/guide.py) 将源码和自然语言答案都包在 `pre > code` 中。[阅读器](../skills/project-onboarding/templates/reader.html) 保留整行并允许内部滚动。原检查只验证展开后可见，随后关闭折叠块，再检查页面与图表宽度，没有检查打开状态下的 `pre`。
+guide.py（`7260b66:skills/project-onboarding/scripts/guide.py`） 将源码和自然语言答案都包在 `pre > code` 中。阅读器（`7260b66:skills/project-onboarding/templates/reader.html`） 保留整行并允许内部滚动。原检查只验证展开后可见，随后关闭折叠块，再检查页面与图表宽度，没有检查打开状态下的 `pre`。
 
 本次用本机 Edge 159.0.4402.78 无头离线打开最终文件，展开所有「核对答案」，比较每个 `pre` 的 `scrollWidth` 与 `clientWidth`。三档页面本身均无横向溢出。
 
@@ -45,7 +45,7 @@
 
 第 2 轮重试成功至第 6 轮，五份 HTML 的 SHA-256 前缀均为 `532A51D59485`。第 3 轮通过了重试推演，第 4 轮设计进入审查，第 5 轮待补校验交接，第 6 轮设计通过、只剩验收预测。每轮的 JSON 都有变化。
 
-[build_site.py](../skills/project-onboarding/scripts/build_site.py) 只展示 `learning.chapter` 和六个等级。最终首页写着「上次续读 07-proof」，左栏同时显示「当前章节 1 / 7」。两者含义不同，续读位置只是文本，读者还得从目录找第七章。原对话在同一会话中连续推进，未验证换会话后只靠索引能否接续到同一道题。
+build_site.py（`7260b66:skills/project-onboarding/scripts/build_site.py`） 只展示 `learning.chapter` 和六个等级。最终首页写着「上次续读 07-proof」，左栏同时显示「当前章节 1 / 7」。两者含义不同，续读位置只是文本，读者还得从目录找第七章。原对话在同一会话中连续推进，未验证换会话后只靠索引能否接续到同一道题。
 
 **复验条件。** 把续读位置链接到现有章节锚点，显示一条经过转义的当前卡点或待答题。用第 5、6 轮快照分别构建，读者应能分清「待补校验交接」与「待做验证预测」。翻页仍只更新阅读位置。
 
@@ -67,7 +67,7 @@
 
 导师在第一次运行脚本前发现第五章把删除临时属性和打印完成消息的顺序写反，已按 `WriteChapters.post` 修正。最终材料中没有保留这处错误。
 
-本次仅在内存里把第五章摘录的 `del self.chapters_written_so_far` 换成不存在的 `del self.nonexistent_attribute`，维持索引不变。[validate_map.py](../skills/project-onboarding/scripts/validate_map.py) 仍通过并渲染了错误文本。校验覆盖了索引符号定位，正文摘录与原文件是否一致仍依赖回读。
+本次仅在内存里把第五章摘录的 `del self.chapters_written_so_far` 换成不存在的 `del self.nonexistent_attribute`，维持索引不变。validate_map.py（`7260b66:skills/project-onboarding/scripts/validate_map.py`） 仍通过并渲染了错误文本。校验覆盖了索引符号定位，正文摘录与原文件是否一致仍依赖回读。
 
 **复验条件。** 首次交付分别记录脚本失败次数和回读纠错次数。优先比对状态写入、删除、返回和异常顺序。对节选或改写给出标记，避免把简化示意当成逐字源码。
 

@@ -83,6 +83,8 @@ class LocalSkillsTest(unittest.TestCase):
                                      for folder in (".agents/skills", ".claude/skills", ".gemini/config/skills")})
         original = paths[0].read_bytes()
         gateway = original.decode("utf-8")
+        self.assertNotIn("Scope Gate", gateway)
+        self.assertIn("offline interactive HTML", gateway)
         self.assertNotIn("{{", gateway)
         self.assertIn("<!-- managed by personal-wiki tools/skills.py -->", gateway)
         resolver = gateway.split('python "')[1].split('"')[0]
