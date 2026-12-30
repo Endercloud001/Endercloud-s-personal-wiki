@@ -62,6 +62,12 @@ python skills/project-onboarding/scripts/build_site.py $bundle --repo $repo
 - 每张图最多引用一次，单独一行写 `![模块](../diagrams/architecture.svg)`，未引用的图置于章前。guide、diagrams、data 只放章节 Markdown、静态 SVG 和 project-map.json。可选的 Mermaid 图源放在同级 `sources/`，构建器不会转换 `.mmd`。
 - 在 `facts.verification_scope` 写明「真实运行」「离线模拟」或混合范围，静态分析可省略。只给走过的分支标 `runtime-verified`。[首页](templates/reader.html)按路径引用计数，同一符号在不同路径分别取证。未运行的分支在对应章节设标题锚点，如 `## 自动重试 {#retry}`，在 `facts.flows[]` 填 `"label": "自动重试", "anchor": "retry"`，缺省显示路径 ID 并跳到章首。命中密钥或敏感路径时先移除泄露内容，再构建。
 
+## 版本变化时
+
+先运行 `python skills/project-onboarding/scripts/diff_map.py $bundle --repo $repo`。默认比较索引提交与 HEAD，可追加 `--to <rev> --json`。按模块、章节、直接命中的节点和仅模块关联的路径回读源码，补查新增文件。可用 `facts.test_targets` 把已有自测 ID 映射到 `{"chapters":["01-start"],"flows":["run"]}`，至少填一组。未映射的题目由导师确认归属。
+
+清单只读。旧快照的未提交内容无法从提交差异恢复，另核对当前工作区。基线不可达时重新确认版本。复查章节、摘录、证据和自测后由导师统一更新索引，再校验和构建。版本不符时先解释差异，不能沿用旧成绩。
+
 ## 模式 C · 自学与按问题带读
 
 先交付自由翻阅的材料。翻页和展开答案只改变页面阅读位置，不能证明已通过 L5/L6。

@@ -767,6 +767,97 @@ abc
         self.save()
         self.run_cli("build_site")
 
+    def diff(self, repo, *options, failure=False):
+        def digest():
+            return {p.relative_to(self.root): hashlib.sha256(p.read_bytes()).digest()
+                    for p in self.root.rglob("*") if p.is_file()}
+
+        self.save()
+        before = digest()
+        result = subprocess.run([sys.executable, "-B", "-X", "utf8", SCRIPTS / "diff_map.py",
+                                 self.root, "--repo", repo, "--json", *options],
+                                capture_output=True, encoding="utf-8")
+        self.assertEqual(before, digest())
+        if failure:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("重新确认基线", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+
+    def test_diff_impact(self):
+        self.git("init", "-q")
+        repo = self.root / "src"
+        (repo / "a").mkdir()
+        (repo / "a/中文 文件").write_bytes(b"before")
+        (repo / "a/old").write_bytes(b"moved")
+        old = self.commit()
+        self.facts.pop("snapshot")
+        self.facts["commit_sha"] = old
+        self.facts["modules"][0]["paths"].append("a/")
+        self.facts["flows"].append({"id": "related", "chapter": "01-start",
+                                    "nodes": [dict(self.node, relative_path="main.py", module="cli")]})
+        self.project["learning"]["self_tests"] = {"q": "review", "run": "read", "other": "passed"}
+        (repo / "a/中文 文件").write_bytes(b"after")
+        (repo / "flow.py").unlink()
+        (repo / "a/old").rename(repo / "lost")
+        (repo / "ab").mkdir()
+        (repo / "ab/new").write_bytes(b"new")
+        (repo / ".env").write_bytes(b"private")
+        (repo / "new file").write_bytes(b"new")
+        self.commit()
+        self.assertEqual(self.diff(repo)["self_tests"]["run"], ["归属待确认"])
+        self.facts["test_targets"] = {"q": {"flows": ["run"]}, "other": {"chapters": ["01-start"]}}
+        result = self.diff(repo)
+        self.assertEqual(result["uncovered"], ["ab/new", "lost", "new file"])
+        self.assertEqual(set(result["chapters"]), {"01-start", "02-flow"})
+        self.assertEqual(len(result["modules"]["cli"]), 2)
+        self.assertIn("中文 文件", str(result["modules"]))
+        self.assertIn("D flow.py 直接命中", str(result["flows"]["run"]))
+        self.assertIn("关联模块 cli", str(result["flows"]["related"]))
+        self.assertIn("flow.py", str(result["self_tests"]["q"]))
+        self.assertIn("章节 01-start", str(result["self_tests"]["other"]))
+        self.assertEqual(result["warnings"], [])
+        self.assertEqual(result, self.diff(repo))
+        plain = subprocess.check_output([sys.executable, "-B", "-X", "utf8", SCRIPTS / "diff_map.py",
+                                         self.root, "--repo", repo], encoding="utf-8")
+        for marker in ("直接命中", "关联模块", "归属待确认", "未覆盖", "中文 文件"):
+            self.assertIn(marker, plain)
+        same = self.diff(repo, "--to", old)
+        self.assertFalse(any(same[k] for k in ("modules", "flows", "chapters", "uncovered")))
+        self.assertEqual(same["self_tests"], {"run": ["归属待确认"]})
+        (repo / "main.py").write_bytes(b"dirty")
+        self.facts["snapshot"] = "local"
+        self.assertEqual(len(self.diff(repo)["warnings"]), 2)
+        self.facts["commit_sha"] = "0" * 40
+        self.diff(repo, failure=True)
+        self.diff(self.root, failure=True)
+        self.facts.pop("commit_sha")
+        self.diff(repo, failure=True)
+
+    def test_diff_subdirectory(self):
+        self.git("init", "-q")
+        parent = self.root / "src"
+        repo = parent / "子 目录"
+        repo.mkdir()
+        (parent / "outside").write_bytes(b"incoming")
+        (repo / "main.py").write_bytes(b"outgoing")
+        self.facts.pop("snapshot")
+        self.facts["commit_sha"] = self.commit()
+        (parent / "ignore").write_bytes(b"new")
+        self.commit()
+        result = self.diff(repo)
+        self.assertFalse(result["modules"] or result["uncovered"])
+        (parent / "outside").rename(repo / "new 中文")
+        (repo / "main.py").rename(parent / "moved")
+        self.commit()
+        (parent / "ignore").write_bytes(b"unrelated dirty")
+        result = self.diff(repo)
+        self.assertEqual(result["warnings"], [])
+        self.assertIn("D main.py", str(result["modules"]))
+        self.assertEqual(result["uncovered"], ["new 中文"])
+
     def test_quick_is_explicit(self):
         self.run_cli()
         self.svg.unlink()
@@ -854,6 +945,51 @@ func Real(): pass
         self.assertEqual(self.declaration("cs", source, "Box.Read", "string s"), 4)
         self.assertEqual(self.declaration("cs", source, "Box.Read", "int n"), 3)
         self.assertEqual(self.declaration("cs", source, "Box"), 1)
+
+    def test_rc1_parent_filter(self):
+        self.git("init", "-q")
+        parent = self.root / "src"
+        repo = parent / "demo.db/src"
+        repo.mkdir(parents=True)
+        for name in ("main.py", "flow.py"):
+            (parent / name).rename(repo / name)
+        (parent / "incoming").write_bytes(b"outside")
+        self.facts.pop("snapshot")
+        self.facts["commit_sha"] = self.commit()
+        (repo / "main.py").rename(parent / "moved")
+        (repo / "flow.py").unlink()
+        (parent / "incoming").rename(repo / "added")
+        (repo / ".env").write_bytes(b"hidden")
+        self.commit()
+        result = self.diff(repo)
+        self.assertEqual(set(result["modules"]), {"cli", "flow"})
+        self.assertEqual(result["uncovered"], ["added"])
+        self.assertNotIn(".env", str(result))
+
+    def test_rc1_excerpt_dependency(self):
+        self.git("init", "-q")
+        repo = self.root / "src"
+        (repo / "extra file.py").write_bytes(b"print(42)")
+        self.facts.pop("snapshot")
+        self.facts["commit_sha"] = self.commit()
+        self.project["learning"]["self_tests"] = {"excerpt": "review"}
+        self.facts["test_targets"] = {"excerpt": {"chapters": ["03-extra"]}}
+        (self.root / "guide/03-extra.md").write_text(
+            '```python source=main.py\ndef main():\n```\n'
+            '```source="extra file.py"\nprint(42)\n```\n', encoding="utf-8")
+        (self.root / "guide/04-example.md").write_text(
+            '```example\n```python source=main.py\n```\n', encoding="utf-8")
+        self.save()
+        self.run_cli("build_site")
+        (repo / "main.py").rename(repo / "elsewhere.py")
+        (repo / "extra file.py").unlink()
+        self.commit()
+        result = self.diff(repo)
+        self.assertIn("03-extra", result["chapters"])
+        self.assertNotIn("04-example", result["chapters"])
+        self.assertIn("main.py", str(result["chapters"]["03-extra"]))
+        self.assertIn("extra file.py", str(result["self_tests"]["excerpt"]))
+        self.assertEqual(self.diff(repo, "--to", self.facts["commit_sha"])["self_tests"], {})
 
     def test_rc1_prompt_paths(self):
         self.facts["snapshot"] = "build C:/Users/Private User/repo"
